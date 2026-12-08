@@ -225,12 +225,21 @@ Open:
 
 ## Follow-ups in php-outbound found by the review
 
-- `SymfonyTransport::fromClient(HttpClientInterface, ?string $proxy, ?string $noProxy)`, used by `create()` and the bundle, replaces `TransportFactory`
-- A constant or method for the `Settings` keys, so the typed `runtime` nodes of the bundle cannot drift from the core
-- `Secret` references: an allowlist of environment variable names, no fallback to `$_SERVER`, so tenant editable settings cannot read arbitrary variables
-- The scope in the keys of breaker, rate limit state and cache tags, when only credentials differ per scope
-- `ResetInterface` on `RequestBudget`, `Flight`, `EtagMemory` and `CircuitBreaker`, whose per-process `$dirty` map skips the delete of a breaker that another process opened
-- A resolver seam for secrets, so the Symfony secrets vault can be used
+Implemented in php-outbound PR #17 (`feat/symfony-bundle-seams`), waiting for a release before the bundle uses them:
+
+- `SymfonyTransport::fromClient(HttpClientInterface, ?string $proxy, ?string $noProxy)`, used by `create()`. Replaces the bundle's `TransportFactory`
+- A `Secret` reference to request data is rejected (`HTTP_*`, `REDIRECT_*`, `PHP_AUTH_*`, `SSL_CLIENT_*`, `QUERY_STRING`, `REQUEST_URI` and similar): CGI and PHP put these into `$_SERVER`
+- Breaker, rate limiter and quota state are kept per scope when the base URI, default headers or credentials (including the `TokenLogin` body) come from a setting or secret
+- `RequestBudget` implements `ResetInterface`, so autoconfiguration resets it between requests of a worker
+
+A bundle test comparing the `runtime` nodes with the core uses `get_object_vars(new Settings())`, no constant is needed.
+
+Checked and not changed:
+
+- `CircuitBreaker`, `TokenProvider` and `RateLimitGuard` keep per-process memos, but `guard()` reads the breaker state on every call and the other two expire or recheck, so a worker sees no stale state
+- Cache tags stay unscoped. Tag names such as `crm_contact_{id}` are public: TYPO3 attaches them to the page cache and projects flush them by name. A scope suffix would break that for a low risk of over-invalidation
+- An allowlist for `env:` names and a secret resolver seam for the Symfony vault need a design decision first. Without the allowlist, a settings editor can still name any server variable such as `env:APP_SECRET`
+- State per scope splits the local rate limit even when all scopes share one account. Keying state by the resolved principal, as `TokenProvider::key()` does, would fix that but changes `stateScope()`
 
 ## Phases
 
