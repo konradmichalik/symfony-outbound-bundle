@@ -1,6 +1,6 @@
 {
 	"name": "konradmichalik/symfony-outbound-bundle",
-	"description": "Symfony bundle for php-outbound: typed API interfaces as autowired services",
+	"description": "Outbound - Declarative API clients for Symfony: describe external APIs as PHP interfaces with attributes, wired as autowired services.",
 	"license": "MIT",
 	"type": "symfony-bundle",
 	"authors": [
