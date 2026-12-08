@@ -1,0 +1,91 @@
+parameters:
+	ignoreErrors:
+		-
+			message: '#^Method KonradMichalik\\OutboundBundle\\Cache\\PoolStateStore\:\:get\(\) should return array\<string, mixed\>\|null but returns array\<mixed, mixed\>\|null\.$#'
+			identifier: return.type
+			count: 1
+			path: src/Cache/PoolStateStore.php
+
+		-
+			message: '#^Parameter \#2 \$directory of static method KonradMichalik\\Outbound\\DependencyInjection\\OutboundServices\:\:discover\(\) expects string, mixed given\.$#'
+			identifier: argument.type
+			count: 1
+			path: src/OutboundBundle.php
+
+		-
+			message: '#^Parameter \#1 \$id of method Symfony\\Component\\DependencyInjection\\Loader\\Configurator\\ServicesConfigurator\:\:set\(\) expects string\|null, mixed given\.$#'
+			identifier: argument.type
+			count: 1
+			path: tests/Functional/App/Kernel.php
+
+		-
+			message: '#^Call to an undefined method object\:\:find\(\)\.$#'
+			identifier: method.notFound
+			count: 2
+			path: tests/Functional/BundleWiringTest.php
+
+		-
+			message: '#^Call to an undefined method object\:\:push\(\)\.$#'
+			identifier: method.notFound
+			count: 2
+			path: tests/Functional/BundleWiringTest.php
+
+		-
+			message: '#^Call to an undefined method object\:\:remaining\(\)\.$#'
+			identifier: method.notFound
+			count: 1
+			path: tests/Functional/BundleWiringTest.php
+
+		-
+			message: '#^Call to an undefined method object\:\:reset\(\)\.$#'
+			identifier: method.notFound
+			count: 1
+			path: tests/Functional/BundleWiringTest.php
+
+		-
+			message: '#^Cannot access property \$name on mixed\.$#'
+			identifier: property.nonObject
+			count: 1
+			path: tests/Functional/BundleWiringTest.php
+
+		-
+			message: '#^Method KonradMichalik\\OutboundBundle\\Tests\\Functional\\BundleWiringTest\:\:createKernel\(\) has parameter \$options with no value type specified in iterable type array\.$#'
+			identifier: missingType.iterableValue
+			count: 1
+			path: tests/Functional/BundleWiringTest.php
+
+		-
+			message: '#^Parameter \#3 \$outbound of class KonradMichalik\\OutboundBundle\\Tests\\Functional\\App\\Kernel constructor expects array\<string, mixed\>, mixed given\.$#'
+			identifier: argument.type
+			count: 1
+			path: tests/Functional/BundleWiringTest.php
+
+		-
+			message: '#^Parameter \#4 \$cacheId of class KonradMichalik\\OutboundBundle\\Tests\\Functional\\App\\Kernel constructor expects string, mixed given\.$#'
+			identifier: argument.type
+			count: 1
+			path: tests/Functional/BundleWiringTest.php
+
+		-
+			message: '#^Call to an undefined method object\:\:find\(\)\.$#'
+			identifier: method.notFound
+			count: 2
+			path: tests/Functional/ContactsApiTest.php
+
+		-
+			message: '#^Method KonradMichalik\\OutboundBundle\\Tests\\Functional\\ContactsApiTest\:\:createKernel\(\) has parameter \$options with no value type specified in iterable type array\.$#'
+			identifier: missingType.iterableValue
+			count: 1
+			path: tests/Functional/ContactsApiTest.php
+
+		-
+			message: '#^Parameter \#3 \$outbound of class KonradMichalik\\OutboundBundle\\Tests\\Functional\\App\\Kernel constructor expects array\<string, mixed\>, mixed given\.$#'
+			identifier: argument.type
+			count: 1
+			path: tests/Functional/ContactsApiTest.php
+
+		-
+			message: '#^Parameter \#4 \$cacheId of class KonradMichalik\\OutboundBundle\\Tests\\Functional\\App\\Kernel constructor expects string, mixed given\.$#'
+			identifier: argument.type
+			count: 1
+			path: tests/Functional/ContactsApiTest.php
