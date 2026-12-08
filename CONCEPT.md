@@ -83,13 +83,13 @@ No registration of the interface. The default `App\` resource scan in `config/se
 
 ### Transport
 
-The bundle builds `new SymfonyTransport($client)` on the client service from `outbound.http_client`. No extra decoration is needed for the private network block: `SymfonyTransport::request()` wraps whatever client it gets in `NoPrivateNetworkHttpClient` per call, unless the connection opts out (`SymfonyTransport.php:75`). `SymfonyTransport::create()` only adds `ProxyAddressClient` for a trusted proxy.
+The bundle builds `new SymfonyTransport($client)` on a client of its own (`HttpClient::create()`, tagged `http_client.client`), or on the service named in `outbound.http_client`. No extra decoration is needed for the private network block: `SymfonyTransport::request()` wraps whatever client it gets in `NoPrivateNetworkHttpClient` per call, unless the connection opts out (`SymfonyTransport.php:75`). `SymfonyTransport::create()` only adds `ProxyAddressClient` for a trusted proxy.
 
 Consequences:
 
-- Using the application's `http_client` shows calls in the HttpClient panel of the profiler, and scoped clients and global options (proxy, certificates) apply.
+- The tag `http_client.client` lets `HttpClientPass` trace the bundle client, so calls appear in the HttpClient panel of the profiler without the app client.
 - Option `outbound.proxy` and `outbound.no_proxy` are applied with `withOptions()` and, for a proxy, wrapped in `ProxyAddressClient`. This is required when the framework client uses a proxy on a private address, otherwise the private network block rejects every call.
-- The app client brings its own defaults (`base_uri`, default headers, auth options) that would be sent to third party API hosts. The documentation warns about this. Whether the default is the app client or a bundle owned client is open question 1.
+- The app client brings its own defaults (`base_uri`, default headers, auth options) and a logger that writes full URLs, query API keys included. Using the bundle client by default keeps both away from third party APIs. An app client is used only when configured.
 - `SymfonyTransport` is `@internal` today. The core marks it `@api`, or exposes a small public factory taking a client, `proxy` and `no_proxy`.
 - The injected client keeps the security parity test: a call to a private address must be blocked with the bundle's client.
 
@@ -101,6 +101,7 @@ Consequences:
 - Language: locale of the main request from `RequestStack`, `null` in CLI.
 - Scope: `null` by default. Multi-tenant applications register a service implementing `ScopeResolver`, which returns scope and settings per request. This replaces TYPO3's site based scope.
 - `ScopeRunner` for `outbound:call --scope=...` uses the same resolver.
+- A scope the resolver returns is kept for the rest of the request, because settings are read several times per call and resolvers often query a database. A `null` scope is asked again, since a listener may identify the tenant later.
 
 ### Long-running processes
 
@@ -125,7 +126,7 @@ framework:
                 adapter: cache.app
 ```
 
-The bundle prepends these pools with `prependExtension()`. Applications override the adapter, e.g. Redis for several servers.
+The state store writes through `Psr16Cache`, which saves without reading the item first. The core writes ETags and quotas on many calls, so this saves one backend round trip per write. The bundle prepends these pools with `prependExtension()`. Applications override the adapter, e.g. Redis for several servers.
 
 Multi-server notes for the documentation and for `outbound:lint`:
 
@@ -165,7 +166,7 @@ Both are off by default and belong in phase 3.
 ```yaml
 outbound:
     settings: {}                 # key => value, env placeholders allowed, resolved lazily
-    http_client: http_client     # service id of the client the transport uses
+    http_client: null            # service id of a client, default: a client of its own
     proxy: null                  # trusted proxy, applied to the client
     no_proxy: null
     discover: []                 # extra directories outside the resource scan
@@ -179,7 +180,7 @@ outbound:
 
 Planned for later phases, not implemented: `http_cache.lifetime_cap`, `http_cache.fos_tags` (phase 3) and `profiler` (phase 2).
 
-The `runtime` values go to the core's `Settings::fromArray()` unchanged. A value that is not a positive number falls back to the core default without a message.
+The `runtime` values are typed config nodes (positive floats, `maxResponseBytes` a positive integer) and go to the core's `Settings::fromArray()`. Unset keys keep the core default.
 
 ## Structure
 
@@ -225,10 +226,10 @@ Open:
 ## Follow-ups in php-outbound found by the review
 
 - `SymfonyTransport::fromClient(HttpClientInterface, ?string $proxy, ?string $noProxy)`, used by `create()` and the bundle, replaces `TransportFactory`
-- A constant or method for the `Settings` keys, so the bundle validates `runtime` against the core instead of a copy
+- A constant or method for the `Settings` keys, so the typed `runtime` nodes of the bundle cannot drift from the core
 - `Secret` references: an allowlist of environment variable names, no fallback to `$_SERVER`, so tenant editable settings cannot read arbitrary variables
 - The scope in the keys of breaker, rate limit state and cache tags, when only credentials differ per scope
-- `ResetInterface` on `RequestBudget`, `Flight` and `EtagMemory`
+- `ResetInterface` on `RequestBudget`, `Flight`, `EtagMemory` and `CircuitBreaker`, whose per-process `$dirty` map skips the delete of a breaker that another process opened
 - A resolver seam for secrets, so the Symfony secrets vault can be used
 
 ## Phases
@@ -244,14 +245,14 @@ Open:
 
 - **No own consumer.** Without a real Symfony project the bundle is tested only against demo kernels. Configuration and defaults may miss real needs.
 - **Maintenance.** A third repository with its own release cycle and a Symfony version matrix. Every change in a core seam affects two integrations.
-- **Client defaults.** The app `http_client` can carry `base_uri`, headers or credentials that leak to third party hosts. Mitigated by documentation and open question 1.
+- **Client defaults.** An app client configured in `outbound.http_client` can carry `base_uri`, headers or credentials that leak to third party hosts. The default avoids it, the documentation warns about the option.
 - **Proxy and private network.** A framework client with a proxy on a private address makes every call fail until `outbound.proxy` is set. The documentation and a clear error message cover it.
 - **Multi-server state.** Defaults use the app cache and the `flock` lock. On several servers without shared pool and lock store, breaker, rate limits and cache locks are per server. Documentation and `outbound:lint` point this out.
 - **Worker runtimes.** Stateful core services without reset leak between requests. Covered by `kernel.reset` and the reset test.
 
 ## Open questions
 
-1. Default client (the bundle currently defaults to the app `http_client`): the app `http_client` (profiler, global options, but foreign defaults leak) or a bundle owned client without defaults (safe, no profiler panel for HttpClient)?
+1. Decided: the bundle uses a client of its own, traced by the profiler through the `http_client.client` tag. The app client is opt-in.
 2. `ScopeResolver` belongs in the core as a generic interface, next to `CallContext` and `ScopeRunner`, so both integrations use it. Recommendation: yes.
 3. Settings only in bundle configuration, or also resolving container parameters directly?
 4. Package name: `outbound-bundle` or `symfony-outbound`, in line with `typo3-outbound`?

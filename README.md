@@ -41,9 +41,9 @@ Interfaces under the default `App\` resource scan of `config/services.yaml` are 
 | Option | Default | Purpose |
 |---|---|---|
 | `settings` | `{}` | Values for `Setting()` and `Secret()`. Each is resolved when read, so a missing env variable only breaks the calls that need it |
-| `runtime` | `{}` | php-outbound timeouts and budget: `webTimeout`, `cliTimeout`, `webBudget`, `webRetryAfterCap`, `cliRetryAfterCap`, `maxResponseBytes` |
-| `http_client` | `http_client` | Service id of the HTTP client. The app client brings its own default options (`base_uri`, headers, auth), which would reach third party hosts. Point this at a client without them |
-| `proxy`, `no_proxy` | `null` | Trusted proxy, applied to the client. Needed when the framework client uses a proxy on a private address |
+| `runtime` | `{}` | php-outbound timeouts and budget in seconds: `webTimeout`, `cliTimeout`, `webBudget`, `webRetryAfterCap`, `cliRetryAfterCap`, and `maxResponseBytes`. Unset keys keep the php-outbound default, values must be positive numbers |
+| `http_client` | `null` | Service id of the HTTP client. By default the bundle uses a client of its own: default options of the app client (`base_uri`, headers, auth) and its logger, which writes full URLs including query API keys, never reach third party APIs. The profiler still traces it. Set an id only for a client without such defaults |
+| `proxy`, `no_proxy` | `null` | Trusted proxy, applied to the client. Needed when the configured client uses a proxy on a private address |
 | `discover` | `[]` | Directories with API interfaces outside the resource scan |
 | `cache.pool` | `cache.outbound` | Tag aware pool for responses |
 | `cache.state_pool` | `cache.outbound_state` | Breaker, rate limit and token state |
