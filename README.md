@@ -1,6 +1,6 @@
-# Outbound bundle
+# Symfony outbound bundle
 
-[php-outbound](https://github.com/konradmichalik/php-outbound) turns API interfaces with `#[Connection]` or `#[Resource]` into typed HTTP clients, but on its own a Symfony application has to wire its cache, state store, locks, settings and HTTP client by hand. This bundle does that wiring once: API interfaces become autowirable services, and cache, state, locks and settings come from the application's own components. Design notes and open decisions are in [CONCEPT.md](CONCEPT.md).
+[php-outbound](https://github.com/konradmichalik/php-outbound) turns API interfaces with `#[Connection]` or `#[Resource]` into typed HTTP clients, but on its own a Symfony application has to wire its cache, state store, locks, settings and HTTP client by hand. This bundle does that wiring once: API interfaces become autowirable services, and cache, state, locks and settings come from the application's own components.
 
 ## ✨ Features
 
@@ -17,21 +17,16 @@
 
 ### Requirements
 
-- PHP 8.2+
+- PHP 8.2, 8.3, 8.4 or 8.5
 - Symfony 7.4
-- php-outbound 0.2, installed from Packagist as a dependency
 
 ### Composer
 
-> [!IMPORTANT]
-> The bundle is not on Packagist yet. Add the repository as a VCS source first. The repository is private, so Composer needs a GitHub token with access to it, set up as described in [Composer's authentication docs](https://getcomposer.org/doc/articles/authentication-for-private-packages.md#github-oauth).
-
 ```bash
-composer config repositories.outbound-bundle vcs https://github.com/konradmichalik/symfony-outbound-bundle
-composer require konradmichalik/outbound-bundle:dev-main
+composer require konradmichalik/outbound-bundle
 ```
 
-There is no Flex recipe, so add the bundle to `config/bundles.php`:
+Symfony Flex registers the bundle. Without Flex, add it to `config/bundles.php`:
 
 ```php
 KonradMichalik\OutboundBundle\OutboundBundle::class => ['all' => true],
@@ -39,31 +34,57 @@ KonradMichalik\OutboundBundle\OutboundBundle::class => ['all' => true],
 
 ## 🚀 Quick start
 
-Declare the API as interfaces under `src/`, configure its settings and inject it. `CrmApi` carries the connection and auth, `ContactsApi` inherits them by extending it. How to declare endpoints, parameters and errors is described in the [php-outbound documentation](https://github.com/konradmichalik/php-outbound).
+Declare the API as an interface carrying `#[Connection]` and annotate a method with an HTTP verb:
 
 ```php
-// src/Api/CrmApi.php, ContactsApi.php and ContactDto.php share this namespace and imports
-namespace App\Api;
-
 use KonradMichalik\Outbound\Attribute as Outbound;
+
+#[Outbound\Connection(baseUri: 'https://api.weather.example.com')]
+interface WeatherApi
+{
+    /** @return array{city: string, temperature: float} */
+    #[Outbound\Get('/forecast/{city}')]
+    public function forecast(string $city): array;
+}
+```
+
+Inject the interface wherever you need it and call the method:
+
+```php
+final readonly class ForecastService
+{
+    public function __construct(private WeatherApi $weather) {}
+
+    public function temperatureIn(string $city): float
+    {
+        return $this->weather->forecast($city)['temperature'];
+    }
+}
+```
+
+That's it: `temperatureIn('Dresden')` sends `GET https://api.weather.example.com/forecast/Dresden`, checks the JSON response against the declared shape and reads its `temperature`. For larger responses, return a DTO class instead of an array shape. Every interface with `#[Connection]` or `#[Resource]` that the `App\` resource of `config/services.yaml` covers becomes a service. To see the request without sending it:
+
+```bash
+bin/console outbound:call WeatherApi::forecast city=Dresden --dry-run
+```
+
+Everything else is opt-in on top of that. A larger API splits into resources, takes its base URI and secret from the bundle configuration, maps responses to DTOs, retries, caches and maps a 404 to `null`, all declared with attributes:
+
+```php
 use KonradMichalik\Outbound\Value\{Secret, Setting};
 
 #[Outbound\Connection(baseUri: new Setting('crm.baseUri'), allowedHosts: ['crm.example.com'])]
 #[Outbound\Auth\Bearer(token: new Secret('crm.token'))]
+#[Outbound\Retry(maxRetries: 2)]
 interface CrmApi {}
 
-// src/Api/ContactsApi.php
 #[Outbound\Resource('/contacts')]
 interface ContactsApi extends CrmApi
 {
     #[Outbound\Get('/{id}')]
-    public function find(int $id): ContactDto;
-}
-
-// src/Api/ContactDto.php
-final readonly class ContactDto
-{
-    public function __construct(public int $id, public string $name) {}
+    #[Outbound\Cache(lifetime: 600, tags: ['crm_contact_{id}'], staleOnError: 3600)]
+    #[Outbound\OnStatus(404, returns: null)]
+    public function find(int $id): ?ContactDto;
 }
 ```
 
@@ -75,33 +96,7 @@ outbound:
         crm.token: 'env:CRM_TOKEN'
 ```
 
-A `Setting()` takes any value, here a Symfony env placeholder. A `Secret()` only takes the name of an environment variable as `env:NAME`, so the token itself never enters the container. Set both variables in `.env.local` or the server environment.
-
-```php
-// src/Controller/ContactController.php
-use App\Api\ContactsApi;
-use Symfony\Component\HttpFoundation\{JsonResponse, Response};
-use Symfony\Component\HttpKernel\Attribute\AsController;
-use Symfony\Component\Routing\Attribute\Route;
-
-#[AsController]
-final readonly class ContactController
-{
-    public function __construct(private ContactsApi $contacts) {}
-
-    #[Route('/contacts/{id}')]
-    public function show(int $id): Response
-    {
-        return new JsonResponse($this->contacts->find($id));
-    }
-}
-```
-
-With `CRM_BASE_URI=https://crm.example.com`, `$this->contacts->find(42)` sends `GET https://crm.example.com/contacts/42` with the bearer token from `CRM_TOKEN` and maps the JSON response to a `ContactDto`. To check the setup without calling the CRM, show the request the bundle would send:
-
-```bash
-bin/console outbound:call ContactsApi::find id=42 --dry-run
-```
+A `Setting()` takes any value, here a Symfony env placeholder. A `Secret()` only takes the name of an environment variable as `env:NAME`, so the token itself never enters the container. See the [php-outbound documentation](https://github.com/konradmichalik/php-outbound) for every attribute and the [configuration](docs/configuration.md) for every bundle option.
 
 ## 📚 Documentation
 
