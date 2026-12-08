@@ -155,7 +155,7 @@ Both are off by default and belong in phase 3.
 1. **Profiler panel.** A `DataCollector` lists the outbound calls of the request: interface and method, URL (redacted), status, duration, cache result (hit, miss, stale, revalidated), retries, breaker state, rate limit waits. A toolbar item shows count and total time. Settings marked `Secret` never reach the collector.
    Prerequisite in the core: an instrumentation seam. Today the runtime only writes to the logger, and decorating the transport misses cache hits. Proposal: a `CallObserver` interface with one method receiving a `CallRecord` after each call, no-op by default. It is distinct from the internal `ConventionObserver`. The same seam would serve the planned TYPO3 Admin Panel module.
 2. **Cache warmer**, see above.
-3. **Logging channel.** Not implemented yet: services would get the `outbound` Monolog channel via `#[WithMonologChannel]` or the `monolog.logger` tag. Today they log to the default logger.
+3. **Logging channel.** Implemented: the core services carry the `monolog.logger` tag with the channel `outbound` (`config/services.php`). `#[WithMonologChannel]` is not an option, because php-outbound stays framework free. Without MonologBundle the tag has no effect.
 4. **Testing.** In the `test` environment the transport is decorated with `SwitchableTransport`, so `OutboundTestTrait` works in `KernelTestCase` and `WebTestCase` (the trait only needs `getContainer()`). The core already prepares this (`OutboundTestTrait.php`). Documented with an example.
 5. **Health check.** `outbound:health` is already a command. No integration with a health bundle in the first version.
 

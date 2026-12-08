@@ -38,8 +38,10 @@ return static function (ContainerConfigurator $configurator): void {
     $services = $configurator->services();
     $services->defaults()->autowire()->autoconfigure()->private();
 
+    // php-outbound stays framework free, so the channel comes from the tag instead of #[WithMonologChannel].
     $services
         ->load('KonradMichalik\\Outbound\\', $directory.'/*')
+        ->tag('monolog.logger', ['channel' => 'outbound'])
         ->exclude([
             $directory.'/Attribute/*',
             $directory.'/Codegen/*',

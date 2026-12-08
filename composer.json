@@ -40,6 +40,7 @@
 		"rector/rector": "^2.9.3",
 		"symfony/console": "^7.4 || ^8.1",
 		"symfony/filesystem": "^7.4 || ^8.1",
+		"symfony/monolog-bundle": "^4.1",
 		"symfony/yaml": "^7.4 || ^8.1"
 	},
 	"autoload": {

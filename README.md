@@ -15,6 +15,7 @@
 - [**Application caches and locks**](docs/configuration.md#cachepool): responses in a tag aware pool, breaker and rate limit state in a second pool, refresh locks from symfony/lock
 - [**Own HTTP client**](docs/configuration.md#http_client): default options and the logger of the app client never reach third party APIs, the profiler still traces calls
 - [**Multi-tenant scopes**](docs/multi-tenant.md): a `ScopeResolver` gives every request the settings of its site
+- **Own log channel**: with MonologBundle, php-outbound logs to the `outbound` channel, so its messages can be routed and filtered on their own
 - [**Console commands**](docs/console-commands.md): debug, lint, call, health check, cache flush and code generation from php-outbound
 - [**Deployment ready**](docs/deployment.md): a cache warmer generates the proxies, so a read-only file system works
 - [**Test support**](docs/testing.md): `OutboundTestTrait` from php-outbound works in `KernelTestCase` and `WebTestCase`

@@ -16,6 +16,7 @@ namespace KonradMichalik\OutboundBundle\Tests\Functional\App;
 use KonradMichalik\OutboundBundle\OutboundBundle;
 use Symfony\Bundle\FrameworkBundle\FrameworkBundle;
 use Symfony\Bundle\FrameworkBundle\Kernel\MicroKernelTrait;
+use Symfony\Bundle\MonologBundle\MonologBundle;
 use Symfony\Component\DependencyInjection\Loader\Configurator\ContainerConfigurator;
 use Symfony\Component\HttpKernel\Kernel as BaseKernel;
 
@@ -37,6 +38,7 @@ final class Kernel extends BaseKernel
     public function registerBundles(): iterable
     {
         yield new FrameworkBundle();
+        yield new MonologBundle();
         yield new OutboundBundle();
     }
 

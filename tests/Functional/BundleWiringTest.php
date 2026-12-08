@@ -13,10 +13,12 @@ declare(strict_types=1);
 
 namespace KonradMichalik\OutboundBundle\Tests\Functional;
 
+use KonradMichalik\Outbound\Resilience\CircuitBreaker;
 use KonradMichalik\Outbound\Runtime\RequestBudget;
 use KonradMichalik\Outbound\Testing\OutboundTestTrait;
 use KonradMichalik\OutboundBundle\Tests\Functional\App\Api\ContactsApi;
 use KonradMichalik\OutboundBundle\Tests\Functional\App\{Kernel, TenantResolver};
+use Monolog\Logger;
 use PHPUnit\Framework\Attributes\{DataProvider, Test};
 use ReflectionProperty;
 use Symfony\Bundle\FrameworkBundle\Console\Application;
@@ -130,6 +132,16 @@ final class BundleWiringTest extends KernelTestCase
         self::getContainer()->get('services_resetter')->reset();
 
         self::assertNull($startedAt->getValue($budget));
+    }
+
+    #[Test]
+    public function coreServicesLogToTheOutboundChannel(): void
+    {
+        self::bootKernel();
+        $logger = (new ReflectionProperty(CircuitBreaker::class, 'logger'))->getValue(self::getContainer()->get(CircuitBreaker::class));
+
+        self::assertInstanceOf(Logger::class, $logger);
+        self::assertSame('outbound', $logger->getName());
     }
 
     #[Test]
