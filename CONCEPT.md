@@ -1,6 +1,6 @@
 # Concept: Symfony bundle for Outbound
 
-Status: phase 1 implemented, December 2026. Revised after review and implementation. Checked against php-outbound `56d5d20` and typo3-outbound `4a2fcde`.
+Status: phase 1 implemented, December 2026. Revised after review and implementation. Checked against php-outbound 0.2.0 and typo3-outbound `4a2fcde`. Line references to the core point to the installed 0.2.0.
 
 ## Goal
 
@@ -23,8 +23,8 @@ The bundle only wires the core to Symfony components. It adds no HTTP features o
 | Namespace | `KonradMichalik\OutboundBundle\` |
 | Type | `symfony-bundle` |
 | License | MIT, same as the core (the TYPO3 integration stays GPL) |
-| PHP | `^8.2` with Symfony 7.4, `^8.4` with Symfony 8 |
-| Symfony | `^7.4 \|\| ^8.0` |
+| PHP | `^8.2` |
+| Symfony | `^7.4` today. `^7.4 \|\| ^8.0` (PHP `^8.4` with Symfony 8) once php-outbound allows it |
 | Requires | `php-outbound`, `symfony/framework-bundle`, `symfony/cache`, `symfony/lock` (the core requires none of the last two) |
 
 Separate repository, like `cuyz/valinor-bundle` for Valinor. The core keeps its rule that nothing in it depends on a framework.
@@ -45,7 +45,7 @@ return [
 outbound:
     settings:
         crm.baseUri: '%env(CRM_BASE_URI)%'
-        crm.token: '%env(CRM_TOKEN)%'
+        crm.token: 'env:CRM_TOKEN'
 ```
 
 ```php
@@ -76,9 +76,9 @@ No registration of the interface. The default `App\` resource scan in `config/se
 | `ProxyStore` | `PhpCacheProxyStore` | Files in `%kernel.build_dir%/outbound`, written by a cache warmer |
 | `CacheTagReporter` | `PageCacheTagReporter` | `NullCacheTagReporter` by default, see HTTP cache |
 | `CallContext`, `ScopeRunner` | `RequestContext` + middleware | `RequestStack` based context, no listener needed |
-| `ExecutionContext` | `Typo3ExecutionContext` | `SapiExecutionContext` from the core with `kernel.debug` for `isDevelopment()`, see Long-running processes |
+| `ExecutionContext` | `Typo3ExecutionContext` | `KernelExecutionContext`: a main request means web, `kernel.debug` for `isDevelopment()`, see Long-running processes |
 | Settings | site settings | `outbound.settings` in bundle configuration, resolved lazily per key |
-| Valinor cache | `ValinorCacheFactory` | Directory in `%kernel.cache_dir%/outbound`, warmed with the proxies |
+| Valinor cache | `ValinorCacheFactory` | Directory in `%kernel.cache_dir%/outbound/valinor`, written on first use |
 | Commands | tags in `Services.yaml` | `console.command` tags with name and description, as in TYPO3. The core commands carry no `#[AsCommand]`, so both integrations repeat the names; adding the attribute in the core would remove that |
 
 ### Transport
@@ -119,7 +119,8 @@ framework:
     cache:
         pools:
             cache.outbound:
-                adapter: cache.app.taggable
+                adapter: cache.app
+                tags: true
             cache.outbound_state:
                 adapter: cache.app
 ```
@@ -172,13 +173,13 @@ outbound:
         pool: cache.outbound
         state_pool: cache.outbound_state
     lock_factory: lock.factory
-    http_cache:
-        lifetime_cap: false
-        fos_tags: false
-    profiler: '%kernel.debug%'
+    scope_resolver: null         # service id of a ScopeResolver
+    runtime: {}                  # webTimeout, cliTimeout, webBudget, webRetryAfterCap, cliRetryAfterCap, maxResponseBytes
 ```
 
-Request budget, timeouts and other runtime settings come from the core's `Settings` and are passed through unchanged.
+Planned for later phases, not implemented: `http_cache.lifetime_cap`, `http_cache.fos_tags` (phase 3) and `profiler` (phase 2).
+
+The `runtime` values go to the core's `Settings::fromArray()` unchanged. A value that is not a positive number falls back to the core default without a message.
 
 ## Structure
 
@@ -187,9 +188,13 @@ src/
   OutboundBundle.php                 # AbstractBundle: configure(), loadExtension(), prependExtension(), build()
   Cache/PoolResponseCache.php
   Cache/PoolStateStore.php
+  Cache/PoolKey.php                  # PSR-6 safe keys and tags
   Cache/LockFactoryCacheLock.php
+  Mapping/ValinorCacheFactory.php
+  Transport/TransportFactory.php
   Cache/LifetimeCapReporter.php      # phase 3
   Context/RequestStackContext.php
+  Context/SettingValue.php           # one service per setting, lazy env resolution
   Context/ScopeResolver.php          # moves to the core if open question 2 is accepted
   Context/KernelExecutionContext.php
   CacheWarmer/OutboundCacheWarmer.php
@@ -197,20 +202,34 @@ src/
   Resources/views/Collector/outbound.html.twig
 config/services.php
 tests/
-  Functional/App/                    # minimal kernel with Petstore interfaces
+  Functional/App/                    # minimal kernel with Contacts interfaces
+  Unit/
 ```
 
 Estimated size of the first version: 300 to 400 lines of code without the profiler, comparable to the 764 lines of the TYPO3 integration, which also covers a middleware and the TYPO3 page cache. The lazy settings resolution and the reset handling add some lines, so the upper end is the realistic one.
 
 ## Tests
 
-- Functional tests with a minimal kernel (`Kernel` + `MicroKernelTrait`) and the Petstore fixtures of the core, mocked through `MockTransport`
-- Container test: every core service resolves, interfaces are autowirable, invalid declarations fail the container build
-- Cache warmer test: after warmup no proxy is written at runtime and the build directory can be read-only
-- Security parity test: a call to a private address through the bundle's client is blocked, also with the app `http_client` and with a configured proxy
-- Settings test: a missing env variable for one connection does not break calls of another
-- Reset test: two requests in one kernel get separate request budgets
-- CI matrix: Symfony 7.4 and 8.x, lowest and highest dependencies
+Done:
+
+- Functional tests with a minimal kernel (`Kernel` + `MicroKernelTrait`), mocked through `MockTransport`: injection from the resource scan, `discover`, base URI and secret, lazy env placeholders, scope resolver, commands, pools, invalid configuration
+- Warmer: unit test against an empty store, and a boot with an unset env variable in `proxy`
+- Security parity: a call to a private address through the bundle's client is blocked, with and without a proxy
+- CI matrix: PHP 8.2 to 8.5, lowest and highest dependencies
+
+Open:
+
+- Reset test: two requests in one kernel get separate request budgets (needs `ResetInterface` in the core)
+- Symfony 8 in the matrix (needs the core constraints)
+
+## Follow-ups in php-outbound found by the review
+
+- `SymfonyTransport::fromClient(HttpClientInterface, ?string $proxy, ?string $noProxy)`, used by `create()` and the bundle, replaces `TransportFactory`
+- A constant or method for the `Settings` keys, so the bundle validates `runtime` against the core instead of a copy
+- `Secret` references: an allowlist of environment variable names, no fallback to `$_SERVER`, so tenant editable settings cannot read arbitrary variables
+- The scope in the keys of breaker, rate limit state and cache tags, when only credentials differ per scope
+- `ResetInterface` on `RequestBudget`, `Flight` and `EtagMemory`
+- A resolver seam for secrets, so the Symfony secrets vault can be used
 
 ## Phases
 
@@ -240,4 +259,4 @@ Estimated size of the first version: 300 to 400 lines of code without the profil
 
 ## Decision criterion
 
-Build phase 1 when a real Symfony project needs it, or when the profiler and `CallObserver` work is done for TYPO3 anyway and the bundle can reuse it. Until then the core README states that `OutboundCompilerPass` and `OutboundServices::discover()` work in any Symfony container.
+Phase 1 is implemented and tested against demo kernels only. Before a release it needs a real Symfony project, see the risk of having no own consumer. Phase 2 follows when the profiler and `CallObserver` work is done for TYPO3 anyway.

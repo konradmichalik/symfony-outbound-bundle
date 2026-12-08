@@ -32,7 +32,7 @@ final readonly class ContactController
 }
 ```
 
-Interfaces under the `App\` resource scan are registered automatically. Others are added with the `discover` option or `OutboundServices::discover()`.
+Interfaces under the default `App\` resource scan of `config/services.yaml` are registered automatically. Others are added with the `discover` option or `OutboundServices::discover()`.
 
 `Secret()` values are not held in the configuration: the setting names an environment variable as `env:NAME`, which php-outbound reads from `$_ENV`, `$_SERVER` or `getenv()`. The Symfony secrets vault is not read directly. Export a vault value to the environment for the process, or ask for a resolver seam in php-outbound.
 
@@ -47,17 +47,24 @@ Interfaces under the `App\` resource scan are registered automatically. Others a
 | `discover` | `[]` | Directories with API interfaces outside the resource scan |
 | `cache.pool` | `cache.outbound` | Tag aware pool for responses |
 | `cache.state_pool` | `cache.outbound_state` | Breaker, rate limit and token state |
-| `lock_factory` | `lock.factory` | Lock factory for cache refreshes |
+| `lock_factory` | `lock.factory` | Lock factory for cache refreshes. A lock lives for `cliTimeout + cliRetryAfterCap` |
+| `scope_resolver` | `null` | Service id of a `ScopeResolver`, see below |
 
-Both pools default to `cache.app`. On several servers use a shared adapter such as Redis for `cache.outbound_state` and a lock store that spans servers, otherwise breaker, rate limits and locks are per server. The default `flock` store only coordinates one server.
+Both pools default to `cache.app`. The state pool also holds fetched OAuth tokens unencrypted, so use a pool with `SodiumMarshaller` when that matters. A configured `proxy` is only checked by the application's own DNS lookup for the private network block, so the proxy has to block private target addresses itself.
+
+On several servers use a shared adapter such as Redis for `cache.outbound_state` and a lock store that spans servers, otherwise breaker, rate limits and locks are per server. The default `flock` store only coordinates one server.
 
 ## Multi-tenant applications
 
-Implement `KonradMichalik\OutboundBundle\Context\ScopeResolver` to give each request its own scope and settings. `RequestStackContext::runInScope()` selects a scope outside a request.
+Implement `KonradMichalik\OutboundBundle\Context\ScopeResolver`, register it as a service and set `outbound.scope_resolver` to its id. Each request then gets its own scope and settings, and `outbound:call --scope=...` or `RequestStackContext::runInScope()` select a scope outside a request. Without a resolver `runInScope()` throws instead of silently using the global settings.
+
+A request without a scope (the resolver returns `null`) uses `outbound.settings`, and its cached responses and state share the scope-less keys. Return a scope for every host the application serves, or fail in the resolver.
+
+Secret references (`env:NAME`) can name any environment variable. Never let tenants edit them.
 
 ## Deployment
 
-A cache warmer generates the proxies into `%kernel.build_dir%/outbound`, so a read-only file system works. Valinor's compiled types are written to `%kernel.cache_dir%/outbound/valinor` on first use.
+A cache warmer generates the proxies into `%kernel.build_dir%/outbound`, so a read-only file system works. It does not build the HTTP client, so a build without the runtime's environment variables works. Warm as the user that runs PHP: php-outbound refuses to load proxies from a directory another user owns. Valinor's compiled types are written to `%kernel.cache_dir%/outbound/valinor` on first use.
 
 ## Testing
 
