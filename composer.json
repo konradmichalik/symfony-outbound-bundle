@@ -23,6 +23,7 @@
 		"symfony/dependency-injection": "^7.4 || ^8.1",
 		"symfony/framework-bundle": "^7.4 || ^8.1",
 		"symfony/http-client": "^7.4.24 || ^8.1.12",
+		"symfony/http-client-contracts": "^3.5",
 		"symfony/http-foundation": "^7.4.23 || ^8.1.11",
 		"symfony/http-kernel": "^7.4 || ^8.1",
 		"symfony/lock": "^7.4 || ^8.1",

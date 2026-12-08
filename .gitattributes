@@ -11,7 +11,6 @@
 /CODEOWNERS                    export-ignore
 /CONCEPT.md                    export-ignore
 /CONTRIBUTING.md               export-ignore
-/composer-require-checker.json export-ignore
 /composer.lock                 export-ignore
 /docs                          export-ignore
 /icon.png                      export-ignore
