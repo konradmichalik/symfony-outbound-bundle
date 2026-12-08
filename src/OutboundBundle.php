@@ -3,9 +3,9 @@
 declare(strict_types=1);
 
 /*
- * This file is part of the "outbound-bundle" Composer package.
+ * This file is part of the "symfony-outbound-bundle" Symfony bundle.
  *
- * (c) 2026 Konrad Michalik <hej@konradmichalik.dev>
+ * (c) Konrad Michalik <hej@konradmichalik.dev>
  *
  * For the full copyright and license information, please view the LICENSE
  * file that was distributed with this source code.
@@ -21,9 +21,8 @@ use KonradMichalik\OutboundBundle\Cache\{LockFactoryCacheLock, PoolResponseCache
 use KonradMichalik\OutboundBundle\Context\{RequestStackContext, SettingValue};
 use Symfony\Component\Config\Definition\Configurator\DefinitionConfigurator;
 use Symfony\Component\DependencyInjection\Compiler\ServiceLocatorTagPass;
-use Symfony\Component\DependencyInjection\ContainerBuilder;
+use Symfony\Component\DependencyInjection\{ContainerBuilder, Reference};
 use Symfony\Component\DependencyInjection\Loader\Configurator\ContainerConfigurator;
-use Symfony\Component\DependencyInjection\Reference;
 use Symfony\Component\HttpClient\HttpClient;
 use Symfony\Component\HttpKernel\Bundle\AbstractBundle;
 use Symfony\Component\RateLimiter\Storage\CacheStorage;

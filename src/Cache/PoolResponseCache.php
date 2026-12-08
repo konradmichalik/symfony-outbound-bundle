@@ -3,9 +3,9 @@
 declare(strict_types=1);
 
 /*
- * This file is part of the "outbound-bundle" Composer package.
+ * This file is part of the "symfony-outbound-bundle" Symfony bundle.
  *
- * (c) 2026 Konrad Michalik <hej@konradmichalik.dev>
+ * (c) Konrad Michalik <hej@konradmichalik.dev>
  *
  * For the full copyright and license information, please view the LICENSE
  * file that was distributed with this source code.
@@ -15,7 +15,6 @@ namespace KonradMichalik\OutboundBundle\Cache;
 
 use KonradMichalik\Outbound\Cache\{CacheEntry, ResponseCache};
 use Symfony\Component\Cache\Adapter\TagAwareAdapterInterface;
-use Symfony\Contracts\Cache\ItemInterface;
 
 use function is_array;
 
@@ -40,7 +39,7 @@ final readonly class PoolResponseCache implements ResponseCache
         $item = $this->pool->getItem(PoolKey::key($key));
         $data = $item->isHit() ? $item->get() : null;
 
-        /** @var array<string, mixed>|null $data */
+        /* @var array<string, mixed>|null $data */
         return is_array($data) ? CacheEntry::fromArray($data) : null;
     }
 
@@ -48,9 +47,7 @@ final readonly class PoolResponseCache implements ResponseCache
     {
         $item = $this->pool->getItem(PoolKey::key($key));
         $item->set($entry->toArray())->expiresAfter($lifetime);
-        if ($item instanceof ItemInterface) {
-            $item->tag(PoolKey::tags($tags));
-        }
+        $item->tag(PoolKey::tags($tags));
         $this->pool->save($item);
     }
 

@@ -1,4 +1,9 @@
-/vendor/
-/var/
+.build/
+.idea/
+.php-cs-fixer.cache
 .phpunit.cache/
+.phpunit.result.cache
+/var/
+/vendor/
 composer.lock
+.DS_Store

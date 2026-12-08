@@ -3,9 +3,9 @@
 declare(strict_types=1);
 
 /*
- * This file is part of the "outbound-bundle" Composer package.
+ * This file is part of the "symfony-outbound-bundle" Symfony bundle.
  *
- * (c) 2026 Konrad Michalik <hej@konradmichalik.dev>
+ * (c) Konrad Michalik <hej@konradmichalik.dev>
  *
  * For the full copyright and license information, please view the LICENSE
  * file that was distributed with this source code.
@@ -19,6 +19,7 @@ use Psr\Container\ContainerInterface;
 use Symfony\Component\HttpFoundation\{Request, RequestStack};
 use Symfony\Contracts\Service\ResetInterface;
 
+use function assert;
 use function sprintf;
 use function str_replace;
 
@@ -46,7 +47,7 @@ final class RequestStackContext implements CallContext, ScopeRunner, ResetInterf
 
     public function runInScope(string $scope, callable $callback): mixed
     {
-        if (null === $this->resolver) {
+        if (!$this->resolver instanceof ScopeResolver) {
             throw new MissingContext(sprintf('Scope "%s" needs a ScopeResolver, set outbound.scope_resolver.', $scope), 1794700302);
         }
 
@@ -65,7 +66,7 @@ final class RequestStackContext implements CallContext, ScopeRunner, ResetInterf
             return $this->scoped;
         }
         $request = $this->requests->getMainRequest();
-        if (null === $request || null === $this->resolver) {
+        if (!$request instanceof Request || !$this->resolver instanceof ScopeResolver) {
             return null;
         }
         if ($request === $this->resolvedFor) {
@@ -86,7 +87,7 @@ final class RequestStackContext implements CallContext, ScopeRunner, ResetInterf
     public function setting(string $key): mixed
     {
         $scope = $this->scope();
-        if (null !== $scope && null !== $this->resolver) {
+        if (null !== $scope && $this->resolver instanceof ScopeResolver) {
             return $this->resolver->setting($scope, $key);
         }
         if (!$this->settings->has($key)) {
@@ -94,7 +95,7 @@ final class RequestStackContext implements CallContext, ScopeRunner, ResetInterf
         }
 
         $value = $this->settings->get($key);
-        \assert($value instanceof SettingValue);
+        assert($value instanceof SettingValue);
 
         return $value->value;
     }
@@ -103,7 +104,7 @@ final class RequestStackContext implements CallContext, ScopeRunner, ResetInterf
     {
         $request = $this->requests->getMainRequest();
 
-        return null !== $request ? str_replace('_', '-', $request->getLocale()) : null;
+        return $request instanceof Request ? str_replace('_', '-', $request->getLocale()) : null;
     }
 
     public function reset(): void
