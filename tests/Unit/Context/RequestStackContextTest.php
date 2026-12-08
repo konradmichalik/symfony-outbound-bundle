@@ -65,6 +65,42 @@ final class RequestStackContextTest extends TestCase
     }
 
     #[Test]
+    public function aResolvedScopeIsAskedOncePerRequestButANullScopeIsAskedAgain(): void
+    {
+        $resolver = new class implements ScopeResolver {
+            public int $calls = 0;
+            public ?string $scope = null;
+
+            public function resolveScope(Request $request): ?string
+            {
+                ++$this->calls;
+
+                return $this->scope;
+            }
+
+            public function setting(string $scope, string $key): mixed
+            {
+                return $scope;
+            }
+        };
+        $requests = new RequestStack();
+        $requests->push(Request::create('/'));
+        $context = $this->context($requests, $resolver);
+
+        self::assertNull($context->scope());
+        $resolver->scope = 'acme';
+        self::assertSame('acme', $context->scope());
+        self::assertSame('acme', $context->scope());
+        self::assertSame(2, $resolver->calls);
+
+        $requests->pop();
+        $requests->push(Request::create('/next'));
+        $resolver->scope = 'other';
+        self::assertSame('other', $context->scope());
+        self::assertSame(3, $resolver->calls);
+    }
+
+    #[Test]
     public function runInScopeSelectsAScopeOutsideARequestAndRestoresIt(): void
     {
         $resolver = new class implements ScopeResolver {

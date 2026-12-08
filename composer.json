@@ -15,6 +15,7 @@
 		"konradmichalik/php-outbound": "^0.2",
 		"psr/cache": "^3.0",
 		"psr/container": "^2.0",
+		"psr/simple-cache": "^3.0",
 		"symfony/cache": "^7.4",
 		"symfony/cache-contracts": "^3.5",
 		"symfony/config": "^7.4",

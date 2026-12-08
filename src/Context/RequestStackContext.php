@@ -16,7 +16,7 @@ namespace KonradMichalik\OutboundBundle\Context;
 use KonradMichalik\Outbound\Context\{CallContext, ScopeRunner};
 use KonradMichalik\Outbound\Exception\MissingContext;
 use Psr\Container\ContainerInterface;
-use Symfony\Component\HttpFoundation\RequestStack;
+use Symfony\Component\HttpFoundation\{Request, RequestStack};
 use Symfony\Contracts\Service\ResetInterface;
 
 use function sprintf;
@@ -35,6 +35,8 @@ use function str_replace;
 final class RequestStackContext implements CallContext, ScopeRunner, ResetInterface
 {
     private ?string $scoped = null;
+    private ?Request $resolvedFor = null;
+    private ?string $resolvedScope = null;
 
     public function __construct(
         private readonly RequestStack $requests,
@@ -63,8 +65,22 @@ final class RequestStackContext implements CallContext, ScopeRunner, ResetInterf
             return $this->scoped;
         }
         $request = $this->requests->getMainRequest();
+        if (null === $request || null === $this->resolver) {
+            return null;
+        }
+        if ($request === $this->resolvedFor) {
+            return $this->resolvedScope;
+        }
 
-        return null !== $request ? $this->resolver?->resolveScope($request) : null;
+        // Settings are read several times per call, and resolvers often query a database.
+        // A null scope is not kept: a listener may identify the tenant later in the request.
+        $scope = $this->resolver->resolveScope($request);
+        if (null !== $scope) {
+            $this->resolvedFor = $request;
+            $this->resolvedScope = $scope;
+        }
+
+        return $scope;
     }
 
     public function setting(string $key): mixed
@@ -93,5 +109,7 @@ final class RequestStackContext implements CallContext, ScopeRunner, ResetInterf
     public function reset(): void
     {
         $this->scoped = null;
+        $this->resolvedFor = null;
+        $this->resolvedScope = null;
     }
 }

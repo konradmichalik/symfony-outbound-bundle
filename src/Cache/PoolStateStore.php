@@ -15,6 +15,7 @@ namespace KonradMichalik\OutboundBundle\Cache;
 
 use KonradMichalik\Outbound\Resilience\StateStore;
 use Psr\Cache\CacheItemPoolInterface;
+use Symfony\Component\Cache\Psr16Cache;
 
 use function is_array;
 
@@ -22,7 +23,8 @@ use function is_array;
  * PoolStateStore.
  *
  * Shared state on a cache pool. Use a pool that all servers share, such as Redis,
- * when several servers run the application.
+ * when several servers run the application. Writes go through Psr16Cache, which saves
+ * without reading the item first; php-outbound writes ETags and quotas on many calls.
  *
  * @internal
  *
@@ -30,14 +32,16 @@ use function is_array;
  */
 final readonly class PoolStateStore implements StateStore
 {
-    public function __construct(
-        private CacheItemPoolInterface $pool,
-    ) {}
+    private Psr16Cache $cache;
+
+    public function __construct(CacheItemPoolInterface $pool)
+    {
+        $this->cache = new Psr16Cache($pool);
+    }
 
     public function get(string $key): ?array
     {
-        $item = $this->pool->getItem(PoolKey::key($key));
-        $value = $item->isHit() ? $item->get() : null;
+        $value = $this->cache->get(PoolKey::key($key));
 
         /** @var array<string, mixed>|null $value */
         return is_array($value) ? $value : null;
@@ -45,11 +49,11 @@ final readonly class PoolStateStore implements StateStore
 
     public function set(string $key, array $value, int $ttl): void
     {
-        $this->pool->save($this->pool->getItem(PoolKey::key($key))->set($value)->expiresAfter($ttl));
+        $this->cache->set(PoolKey::key($key), $value, $ttl);
     }
 
     public function delete(string $key): void
     {
-        $this->pool->deleteItem(PoolKey::key($key));
+        $this->cache->delete(PoolKey::key($key));
     }
 }
