@@ -13,17 +13,19 @@ declare(strict_types=1);
 
 namespace KonradMichalik\OutboundBundle\CacheWarmer;
 
-use Closure;
 use KonradMichalik\Outbound\Metadata\Registry;
-use KonradMichalik\Outbound\Proxy\ProxyFactory;
+use KonradMichalik\Outbound\Proxy\{ProxyFactory, ProxyGenerator, ProxyStore};
+use ReflectionClass;
 use Symfony\Component\HttpKernel\CacheWarmer\CacheWarmerInterface;
 
 /**
  * OutboundCacheWarmer.
  *
  * Generates the proxy of every API interface at deploy time, so nothing is written on the
- * first request and a read-only file system works. The registry is already part of the
- * compiled container.
+ * first request and a read-only file system works. It only writes code and never builds the
+ * runtime, so a build without the runtime's environment variables (proxy, cache DSN) works.
+ * The registry is already part of the compiled container. Warm as the user that runs PHP:
+ * php-outbound refuses to load proxies from a directory another user owns.
  *
  * @internal
  *
@@ -31,12 +33,10 @@ use Symfony\Component\HttpKernel\CacheWarmer\CacheWarmerInterface;
  */
 final readonly class OutboundCacheWarmer implements CacheWarmerInterface
 {
-    /**
-     * @param Closure(): ProxyFactory $proxies
-     */
     public function __construct(
         private Registry $registry,
-        private Closure $proxies,
+        private ProxyStore $store,
+        private ProxyGenerator $generator,
     ) {}
 
     public function isOptional(): bool
@@ -46,9 +46,12 @@ final readonly class OutboundCacheWarmer implements CacheWarmerInterface
 
     public function warmUp(string $cacheDir, ?string $buildDir = null): array
     {
-        $factory = ($this->proxies)();
         foreach ($this->registry->interfaces() as $interface) {
-            $factory->create($interface);
+            $reflection = new ReflectionClass($interface);
+            $identifier = ProxyFactory::identifier($reflection);
+            if (!$this->store->has($identifier)) {
+                $this->store->save($identifier, $this->generator->generate($reflection, $identifier));
+            }
         }
 
         return [];

@@ -25,11 +25,11 @@ use KonradMichalik\Outbound\Testing\SwitchableTransport;
 use KonradMichalik\Outbound\Transport\{SymfonyTransport, Transport};
 use KonradMichalik\OutboundBundle\Cache\{LockFactoryCacheLock, PoolResponseCache, PoolStateStore};
 use KonradMichalik\OutboundBundle\CacheWarmer\OutboundCacheWarmer;
-use KonradMichalik\OutboundBundle\Context\{KernelExecutionContext, RequestStackContext, ScopeResolver};
+use KonradMichalik\OutboundBundle\Context\{KernelExecutionContext, RequestStackContext};
 use KonradMichalik\OutboundBundle\Mapping\ValinorCacheFactory;
 use Symfony\Component\DependencyInjection\Loader\Configurator\ContainerConfigurator;
 
-use function Symfony\Component\DependencyInjection\Loader\Configurator\{param, service, service_closure};
+use function Symfony\Component\DependencyInjection\Loader\Configurator\{param, service};
 
 return static function (ContainerConfigurator $configurator): void {
     // Where php-outbound lives differs between installations, so it is taken from the autoloader.
@@ -51,7 +51,7 @@ return static function (ContainerConfigurator $configurator): void {
             $directory.'/Outbound.php',
             $directory.'/Testing/*',
             $directory.'/Http/{RequestSpec,QuerySerializer,HostGuard,LinkHeader}.php',
-            $directory.'/Cache/{CacheEntry,CacheKey,CacheTags,CacheLockHandle,InMemoryCacheLock,InMemoryResponseCache,NullCacheTagReporter,ResponseCacheInvalidator}.php',
+            $directory.'/Cache/{CacheEntry,CacheKey,CacheTags,CacheLockHandle,InMemoryCacheLock,InMemoryResponseCache}.php',
             $directory.'/Resilience/{InMemoryStateStore,RetryPolicy}.php',
             $directory.'/Runtime/{Execution,Flight,Result,Pending,EtagMemory}.php',
             $directory.'/Transport/{Call,TransportOptions}.php',
@@ -59,7 +59,6 @@ return static function (ContainerConfigurator $configurator): void {
             $directory.'/Context/{SapiExecutionContext,StaticCallContext}.php',
             $directory.'/Support/{DotPath,Redactor}.php',
             $directory.'/Mapping/Normalizer.php',
-            $directory.'/Proxy/FileProxyStore.php',
         ]);
 
     // The compiler pass fills the arguments while the container is compiled.
@@ -67,7 +66,7 @@ return static function (ContainerConfigurator $configurator): void {
 
     $services->set(RequestStackContext::class)
         ->public()
-        ->args(['$settings' => service('outbound.settings'), '$resolver' => service(ScopeResolver::class)->nullOnInvalid()]);
+        ->args(['$settings' => service('outbound.settings')]);
     $services->alias(CallContext::class, RequestStackContext::class);
     $services->alias(ScopeRunner::class, RequestStackContext::class);
     $services->set(KernelExecutionContext::class)->args(['$debug' => param('kernel.debug')]);
@@ -80,10 +79,8 @@ return static function (ContainerConfigurator $configurator): void {
     $services->set(ValinorMapper::class)->args(['$cache' => service('outbound.valinor_cache')]);
     $services->alias(ResponseMapper::class, ValinorMapper::class);
 
-    $services->set(NullCacheTagReporter::class);
     $services->alias(CacheTagReporter::class, NullCacheTagReporter::class);
     $services->alias(ResponseCache::class, PoolResponseCache::class);
-    $services->set(ResponseCacheInvalidator::class);
     $services->alias(CacheInvalidator::class, ResponseCacheInvalidator::class);
     $services->alias(StateStore::class, PoolStateStore::class);
     $services->alias(CacheLock::class, LockFactoryCacheLock::class);
@@ -94,9 +91,7 @@ return static function (ContainerConfigurator $configurator): void {
     $services->alias(ProxyStore::class, FileProxyStore::class);
     $services->set(ProxyFactory::class)->public();
 
-    $services->set(OutboundCacheWarmer::class)
-        ->args(['$proxies' => service_closure(ProxyFactory::class)])
-        ->tag('kernel.cache_warmer');
+    $services->set(OutboundCacheWarmer::class)->tag('kernel.cache_warmer');
 
     $commands = [
         [DebugCommand::class, 'outbound:debug', 'List connections and endpoints with their effective configuration'],

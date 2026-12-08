@@ -49,6 +49,9 @@ final class Kernel extends BaseKernel
     {
         $container->extension('framework', ['secret' => 'test', 'test' => true]);
         $container->extension('outbound', $this->outbound + ['settings' => ['crm.baseUri' => 'https://crm.example.com', 'crm.token' => 'env:OUTBOUND_TEST_CRM_TOKEN']]);
+        if (isset($this->outbound['scope_resolver'])) {
+            $container->services()->set($this->outbound['scope_resolver']);
+        }
         if (!isset($this->outbound['discover'])) {
             $container->services()->defaults()->autowire()->autoconfigure()->load('KonradMichalik\\OutboundBundle\\Tests\\Functional\\App\\Api\\', __DIR__.'/Api/');
         }

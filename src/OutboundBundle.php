@@ -18,7 +18,7 @@ use KonradMichalik\Outbound\Runtime\Settings;
 use KonradMichalik\Outbound\Support\Clock;
 use KonradMichalik\Outbound\Transport\SymfonyTransport;
 use KonradMichalik\OutboundBundle\Cache\{LockFactoryCacheLock, PoolResponseCache, PoolStateStore};
-use KonradMichalik\OutboundBundle\Context\SettingValue;
+use KonradMichalik\OutboundBundle\Context\{RequestStackContext, SettingValue};
 use KonradMichalik\OutboundBundle\Transport\TransportFactory;
 use Symfony\Component\Config\Definition\Configurator\DefinitionConfigurator;
 use Symfony\Component\DependencyInjection\Compiler\ServiceLocatorTagPass;
@@ -92,6 +92,7 @@ final class OutboundBundle extends AbstractBundle
                     ->end()
                 ->end()
                 ->scalarNode('lock_factory')->defaultValue('lock.factory')->end()
+                ->scalarNode('scope_resolver')->info('Service id of a ScopeResolver for multi-tenant applications.')->defaultNull()->end()
             ->end();
     }
 
@@ -114,6 +115,10 @@ final class OutboundBundle extends AbstractBundle
     {
         $container->import('../config/services.php');
 
+        if (is_string($config['scope_resolver'])) {
+            $builder->getDefinition(RequestStackContext::class)->setArgument('$resolver', new Reference($config['scope_resolver']));
+        }
+
         $pool = new Reference((string) $config['cache']['pool']);
         $state = new Reference((string) $config['cache']['state_pool']);
 
@@ -121,7 +126,7 @@ final class OutboundBundle extends AbstractBundle
         $builder->register(PoolStateStore::class, PoolStateStore::class)->setArguments([$state]);
         $builder->register('outbound.rate_limiter_storage', CacheStorage::class)->setArguments([$state]);
         $builder->register(LockFactoryCacheLock::class, LockFactoryCacheLock::class)
-            ->setArguments([new Reference((string) $config['lock_factory']), new Reference(Clock::class)]);
+            ->setArguments([new Reference((string) $config['lock_factory']), new Reference(Clock::class), new Reference(Settings::class)]);
         $builder->register(SymfonyTransport::class, SymfonyTransport::class)
             ->setFactory([TransportFactory::class, 'create'])
             ->setArguments([new Reference((string) $config['http_client']), $config['proxy'], $config['no_proxy']]);

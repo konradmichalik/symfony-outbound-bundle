@@ -7,12 +7,14 @@ namespace KonradMichalik\OutboundBundle\Tests\Functional;
 use KonradMichalik\Outbound\Testing\OutboundTestTrait;
 use KonradMichalik\OutboundBundle\Tests\Functional\App\Api\ContactsApi;
 use KonradMichalik\OutboundBundle\Tests\Functional\App\Kernel;
+use KonradMichalik\OutboundBundle\Tests\Functional\App\TenantResolver;
 use PHPUnit\Framework\Attributes\{DataProvider, Test};
 use Symfony\Bundle\FrameworkBundle\Console\Application;
 use Symfony\Bundle\FrameworkBundle\Test\KernelTestCase;
 use Symfony\Component\Cache\Adapter\TagAwareAdapterInterface;
 use Symfony\Component\Config\Definition\Exception\InvalidConfigurationException;
 use Symfony\Component\Filesystem\Filesystem;
+use Symfony\Component\HttpFoundation\Request;
 
 use function glob;
 use function uniqid;
@@ -57,13 +59,28 @@ final class BundleWiringTest extends KernelTestCase
     }
 
     #[Test]
-    public function theWarmerGeneratesProxiesBeforeAnyRequest(): void
+    public function theWarmerBuildsNoRuntimeSoUnsetEnvVariablesOfTheTransportDoNotBreakTheBuild(): void
     {
-        $kernel = self::bootKernel(['cacheId' => uniqid('warm', true)]);
-        $directory = $kernel->getBuildDir().'/outbound';
+        $kernel = self::bootKernel([
+            'cacheId' => uniqid('warm', true),
+            'outbound' => ['proxy' => '%env(OUTBOUND_TEST_NEVER_SET)%'],
+        ]);
 
-        self::assertNotSame([], glob($directory.'/OutboundProxy_ContactsApi_*.php'));
+        self::assertNotSame([], glob($kernel->getBuildDir().'/outbound/OutboundProxy_ContactsApi_*.php'));
         (new Filesystem())->remove($kernel->getCacheDir());
+    }
+
+    #[Test]
+    public function aConfiguredScopeResolverGivesTheRequestItsScopeAndSettings(): void
+    {
+        self::bootKernel(['outbound' => ['scope_resolver' => TenantResolver::class]]);
+        self::getContainer()->get('request_stack')->push(Request::create('/', 'GET', server: ['HTTP_X_TENANT' => 'acme']));
+        $this->mockEndpoint(ContactsApi::class, 'find')->respondWithJson(['id' => 1, 'name' => 'Ada']);
+
+        self::getContainer()->get(ContactsApi::class)->find(1);
+
+        $call = $this->outboundTransport()->calls(ContactsApi::class, 'find')[0];
+        self::assertSame('https://crm.example.com/acme/contacts/1', $call->request->url);
     }
 
     #[Test]

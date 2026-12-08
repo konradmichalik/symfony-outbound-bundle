@@ -53,12 +53,8 @@ final class PoolCacheTest extends TestCase
     }
 
     #[Test]
-    public function keysNeverLookLikeNumbers(): void
+    public function keysStartWithALetterSoThePoolNeverCastsThemToNumbers(): void
     {
-        for ($i = 0; $i < 2000; ++$i) {
-            $key = PoolKey::key('key'.$i);
-            self::assertNotSame((string) (int) $key, $key);
-            self::assertDoesNotMatchRegularExpression('/^\d+(e\d+)?$/', $key);
-        }
+        self::assertMatchesRegularExpression('/^o[0-9a-f]{32}$/', PoolKey::key('701e66'));
     }
 }

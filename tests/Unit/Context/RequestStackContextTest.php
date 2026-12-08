@@ -89,12 +89,21 @@ final class RequestStackContextTest extends TestCase
     #[Test]
     public function resetDropsAScopeLeftBehindByAnAbortedWorker(): void
     {
-        $context = $this->context(new RequestStack());
+        $context = $this->context(new RequestStack(), $this->resolver());
         $context->runInScope('acme', static function () use ($context): void {
             $context->reset();
         });
 
         self::assertNull($context->scope());
+    }
+
+    #[Test]
+    public function aScopeWithoutAResolverFailsInsteadOfUsingTheGlobalSettings(): void
+    {
+        $context = $this->context(new RequestStack());
+
+        $this->expectException(MissingContext::class);
+        $context->runInScope('acme', static fn (): null => null);
     }
 
     #[Test]
@@ -108,6 +117,21 @@ final class RequestStackContextTest extends TestCase
 
         $requests->push(Request::create('/'));
         self::assertTrue($execution->isWeb());
+    }
+
+    private function resolver(): ScopeResolver
+    {
+        return new class implements ScopeResolver {
+            public function resolveScope(Request $request): ?string
+            {
+                return null;
+            }
+
+            public function setting(string $scope, string $key): mixed
+            {
+                return $scope;
+            }
+        };
     }
 
     private function context(RequestStack $requests, ?ScopeResolver $resolver = null): RequestStackContext

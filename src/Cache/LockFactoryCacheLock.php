@@ -14,6 +14,7 @@ declare(strict_types=1);
 namespace KonradMichalik\OutboundBundle\Cache;
 
 use KonradMichalik\Outbound\Cache\{CacheLock, CacheLockHandle};
+use KonradMichalik\Outbound\Runtime\Settings;
 use KonradMichalik\Outbound\Support\Clock;
 use Symfony\Component\Lock\LockFactory;
 
@@ -31,16 +32,16 @@ use function hash;
 final readonly class LockFactoryCacheLock implements CacheLock
 {
     private const POLL_INTERVAL = 0.05;
-    private const TTL = 30.0;
 
     public function __construct(
         private LockFactory $locks,
         private Clock $clock,
+        private Settings $settings,
     ) {}
 
     public function acquire(string $key, float $timeout): ?CacheLockHandle
     {
-        $lock = $this->locks->createLock('outbound_'.hash('xxh128', $key), self::TTL, false);
+        $lock = $this->locks->createLock('outbound_'.hash('xxh128', $key), $this->ttl(), false);
         $deadline = $this->clock->now() + $timeout;
         $waited = false;
         while (true) {
@@ -55,5 +56,12 @@ final readonly class LockFactoryCacheLock implements CacheLock
             $waited = true;
             $this->clock->sleep(self::POLL_INTERVAL);
         }
+    }
+
+    // A holder crashing frees the key after this time. It must outlast the longest refresh, which a
+    // slow call with a Retry-After wait can stretch to timeout plus cap, or a second process refreshes in parallel.
+    private function ttl(): float
+    {
+        return $this->settings->cliTimeout + $this->settings->cliRetryAfterCap;
     }
 }

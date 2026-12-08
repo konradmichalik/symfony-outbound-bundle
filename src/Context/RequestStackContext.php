@@ -44,6 +44,10 @@ final class RequestStackContext implements CallContext, ScopeRunner, ResetInterf
 
     public function runInScope(string $scope, callable $callback): mixed
     {
+        if (null === $this->resolver) {
+            throw new MissingContext(sprintf('Scope "%s" needs a ScopeResolver, set outbound.scope_resolver.', $scope), 1794700302);
+        }
+
         $previous = $this->scoped;
         $this->scoped = $scope;
         try {

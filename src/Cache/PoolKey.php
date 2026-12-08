@@ -20,9 +20,12 @@ use function preg_replace;
 /**
  * PoolKey.
  *
- * PSR-6 reserves {}()/\@: in keys and tags. Keys are hashed with a letter prefix: Symfony's tag
- * aware pool casts keys that look like numbers such as "701e66..." and PHP 8.5 warns about it. Tags keep their name with the
- * reserved characters replaced so that tag flushes stay readable in the pool.
+ * PSR-6 reserves {}()/\@: in keys and tags.
+ *
+ * Keys are hashed and get a letter prefix: Symfony's tag aware pool casts keys that look like
+ * numbers ("701e66...") and PHP 8.5 warns about it. Tags keep their name with the reserved
+ * characters replaced by "_", so "contact:42" and "contact/42" share a tag. That only
+ * over-invalidates.
  *
  * @internal
  *
