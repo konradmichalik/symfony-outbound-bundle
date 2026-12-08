@@ -17,6 +17,7 @@ use KonradMichalik\Outbound\Command\{CacheFlushCommand, CallCommand, DebugComman
 use KonradMichalik\Outbound\Context\{CallContext, ExecutionContext, ScopeRunner};
 use KonradMichalik\Outbound\Mapping\{ResponseMapper, ValinorMapper};
 use KonradMichalik\Outbound\Metadata\Registry;
+use KonradMichalik\Outbound\Observer\{CallObserver, NullCallObserver};
 use KonradMichalik\Outbound\Outbound;
 use KonradMichalik\Outbound\Proxy\{FileProxyStore, ProxyStore};
 use KonradMichalik\Outbound\Resilience\{RateLimitGuard, StateStore};
@@ -27,6 +28,7 @@ use KonradMichalik\OutboundBundle\Cache\{LockFactoryCacheLock, PoolResponseCache
 use KonradMichalik\OutboundBundle\CacheWarmer\OutboundCacheWarmer;
 use KonradMichalik\OutboundBundle\Context\{KernelExecutionContext, RequestStackContext};
 use KonradMichalik\OutboundBundle\Mapping\ValinorCacheFactory;
+use KonradMichalik\OutboundBundle\Profiler\OutboundDataCollector;
 use Symfony\Component\DependencyInjection\Loader\Configurator\ContainerConfigurator;
 
 use function Symfony\Component\DependencyInjection\Loader\Configurator\{param, service};
@@ -61,6 +63,7 @@ return static function (ContainerConfigurator $configurator): void {
             $directory.'/Context/{SapiExecutionContext,StaticCallContext}.php',
             $directory.'/Support/{DotPath,Redactor}.php',
             $directory.'/Mapping/Normalizer.php',
+            $directory.'/Observer/{CallRecord,CacheOutcome}.php',
         ]);
 
     // The compiler pass fills the arguments while the container is compiled.
@@ -92,6 +95,14 @@ return static function (ContainerConfigurator $configurator): void {
     $services->alias(ProxyStore::class, FileProxyStore::class);
 
     $services->set(OutboundCacheWarmer::class)->tag('kernel.cache_warmer');
+
+    // ProfilerPass swaps the collector in when the profiler is enabled and removes it otherwise.
+    $services->alias(CallObserver::class, NullCallObserver::class);
+    $services->set(OutboundDataCollector::class)
+        ->autoconfigure(false)
+        ->tag('data_collector', ['id' => 'outbound', 'template' => OutboundDataCollector::getTemplate()])
+        // The profiler resets it only once it is used itself, which a worker may never do.
+        ->tag('kernel.reset', ['method' => 'reset']);
 
     $commands = [
         [DebugCommand::class, 'outbound:debug', 'List connections and endpoints with their effective configuration'],

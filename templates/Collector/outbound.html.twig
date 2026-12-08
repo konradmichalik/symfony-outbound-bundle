@@ -1,0 +1,102 @@
+{% extends '@WebProfiler/Profiler/layout.html.twig' %}
+
+{% block toolbar %}
+    {% if collector.callCount %}
+        {% set icon %}
+            {{ source('@WebProfiler/Icon/http-client.svg') }}
+            <span class="sf-toolbar-value">{{ collector.callCount }}</span>
+            <span class="sf-toolbar-label">outbound</span>
+        {% endset %}
+
+        {% set text %}
+            <div class="sf-toolbar-info-piece">
+                <b>Outbound calls</b>
+                <span>{{ collector.callCount }}</span>
+            </div>
+            <div class="sf-toolbar-info-piece">
+                <b>Failed</b>
+                <span class="sf-toolbar-status {{ collector.errorCount > 0 ? 'sf-toolbar-status-red' }}">{{ collector.errorCount }}</span>
+            </div>
+            <div class="sf-toolbar-info-piece">
+                <b>Total time</b>
+                <span>{{ '%.1f'|format(collector.duration) }} ms</span>
+            </div>
+        {% endset %}
+
+        {{ include('@WebProfiler/Profiler/toolbar_item.html.twig', {link: profiler_url, status: collector.errorCount > 0 ? 'red' : ''}) }}
+    {% endif %}
+{% endblock %}
+
+{% block menu %}
+    <span class="label {{ collector.callCount == 0 ? 'disabled' }}">
+        <span class="icon" aria-hidden="true">{{ source('@WebProfiler/Icon/http-client.svg') }}</span>
+        <strong>Outbound</strong>
+        {% if collector.callCount %}
+            <span class="count">{{ collector.callCount }}</span>
+        {% endif %}
+    </span>
+{% endblock %}
+
+{% block panel %}
+    <h2>Outbound</h2>
+    {% if collector.callCount == 0 %}
+        <div class="empty empty-panel">
+            <p>No php-outbound calls were made.</p>
+        </div>
+    {% else %}
+        <div class="metrics">
+            <div class="metric">
+                <span class="value">{{ collector.callCount }}</span>
+                <span class="label">Calls</span>
+            </div>
+            <div class="metric">
+                <span class="value">{{ collector.errorCount }}</span>
+                <span class="label">Failed</span>
+            </div>
+            <div class="metric">
+                <span class="value">{{ '%.1f'|format(collector.duration) }} <span class="unit">ms</span></span>
+                <span class="label">Total time</span>
+            </div>
+        </div>
+
+        <table>
+            <caption class="visually-hidden">Outbound calls of this request</caption>
+            <thead>
+                <tr>
+                    <th scope="col">Endpoint</th>
+                    <th scope="col">Request</th>
+                    <th scope="col">Status</th>
+                    <th scope="col">Cache</th>
+                    <th scope="col">Retries</th>
+                    <th scope="col">Time</th>
+                </tr>
+            </thead>
+            <tbody>
+                {% for call in collector.calls %}
+                    <tr>
+                        <th scope="row">
+                            {{ call.endpoint }}
+                            <div class="text-small text-muted">{{ call.connection }}</div>
+                        </th>
+                        <td class="break-long-words">
+                            <strong>{{ call.method }}</strong> {{ call.url }}
+                            {% if call.error %}
+                                <div class="text-small text-danger">{{ call.error }}</div>
+                            {% endif %}
+                        </td>
+                        <td>
+                            {% if call.status %}
+                                <span class="label {{ call.status >= 400 ? 'status-error' : (call.status >= 300 ? 'status-warning' : 'status-success') }}">{{ call.status }}</span>
+                            {% else %}
+                                <span class="label status-error">failed</span>
+                            {% endif %}
+                        </td>
+                        <td>{{ call.cache ?? 'none' }}</td>
+                        <td>{{ call.retries }}</td>
+                        <td class="nowrap">{{ '%.1f'|format(call.duration) }} ms</td>
+                    </tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    {% endif %}
+{% endblock %}

@@ -1,6 +1,6 @@
 # Concept: Symfony bundle for Outbound
 
-Status: phase 1 implemented, December 2026. Revised after review and implementation. Checked against php-outbound 0.4.0 and typo3-outbound `4a2fcde`. Line references to the core point to 0.4.0 where they were rechecked, older ones to 0.2.0.
+Status: phases 1 and 2 implemented, December 2026. Revised after review and implementation. Checked against php-outbound 0.4.0 and typo3-outbound `4a2fcde`; the `CallObserver` seam needs the next php-outbound release. Line references to the core point to 0.4.0 where they were rechecked, older ones to 0.2.0.
 
 ## Goal
 
@@ -152,8 +152,8 @@ Both are off by default and belong in phase 3.
 
 ## Additions beyond wiring
 
-1. **Profiler panel.** A `DataCollector` lists the outbound calls of the request: interface and method, URL (redacted), status, duration, cache result (hit, miss, stale, revalidated), retries, breaker state, rate limit waits. A toolbar item shows count and total time. Settings marked `Secret` never reach the collector.
-   Prerequisite in the core: an instrumentation seam. Today the runtime only writes to the logger, and decorating the transport misses cache hits. Proposal: a `CallObserver` interface with one method receiving a `CallRecord` after each call, no-op by default. It is distinct from the internal `ConventionObserver`. The same seam would serve the planned TYPO3 Admin Panel module.
+1. **Profiler panel.** A `DataCollector` lists the outbound calls of the request with a toolbar item for count, failures and total time. Credentials and sensitive query keys are masked in the URL, other path and query values are shown as sent.
+   Implemented: php-outbound gets `Observer\CallObserver`, called by `CacheLayer` with one `CallRecord` per finished call (fields documented in php-outbound `docs/plain-php`). `NullCallObserver` is the default. The bundle's `OutboundDataCollector` implements it and keeps its records in an object shared with the clone the profiler stores, so deferred calls read while the response is sent are included. `ProfilerPass` aliases the observer to the collector only when the `profiler` service exists and removes the collector otherwise, so no `profiler` option is needed. Breaker state and rate limit waits are not part of the record: an open breaker shows up as the error of the call, and mapping errors stay out of it.
 2. **Cache warmer**, see above.
 3. **Logging channel.** Implemented: the core services carry the `monolog.logger` tag with the channel `outbound` (`config/services.php`). `#[WithMonologChannel]` is not an option, because php-outbound stays framework free. Without MonologBundle the tag has no effect.
 4. **Testing.** In the `test` environment the transport is decorated with `SwitchableTransport`, so `OutboundTestTrait` works in `KernelTestCase` and `WebTestCase` (the trait only needs `getContainer()`). The core already prepares this (`OutboundTestTrait.php`). Documented with an example.
@@ -163,7 +163,7 @@ Both are off by default and belong in phase 3.
 
 The implemented options are documented in the Configuration section of the [README](README.md).
 
-Planned for later phases, not implemented: `http_cache.lifetime_cap`, `http_cache.fos_tags` (phase 3) and `profiler` (phase 2).
+Planned for later phases, not implemented: `http_cache.lifetime_cap` and `http_cache.fos_tags` (phase 3). The profiler needs no option, it follows `framework.profiler`.
 
 The `runtime` values are typed config nodes (positive floats, `maxResponseBytes` a positive integer) and go to the core's `Settings::fromArray()`. Unset keys keep the core default.
 
@@ -180,11 +180,12 @@ src/
   Cache/LifetimeCapReporter.php      # phase 3
   Context/RequestStackContext.php
   Context/SettingValue.php           # one service per setting, lazy env resolution
-  Context/ScopeResolver.php          # moves to the core if open question 2 is accepted
+  Context/ScopeResolver.php          # stays in the bundle, see open question 2
   Context/KernelExecutionContext.php
   CacheWarmer/OutboundCacheWarmer.php
-  Profiler/OutboundDataCollector.php # phase 2
-  Resources/views/Collector/outbound.html.twig
+  Profiler/OutboundDataCollector.php
+  Profiler/ProfilerPass.php
+templates/Collector/outbound.html.twig
 config/services.php
 tests/
   Functional/App/                    # minimal kernel with Contacts interfaces
@@ -201,6 +202,7 @@ Done:
 - Warmer: unit test against an empty store, and a boot with an unset env variable in `proxy`
 - Security parity: a call to a private address through the bundle's client is blocked, with and without a proxy
 - CI matrix: PHP 8.2 to 8.5, lowest and highest dependencies
+- Profiler: a request through `KernelBrowser` with the WebProfilerBundle, the collected call, the rendered panel without the token, and `NullCallObserver` without the profiler
 
 Open:
 
@@ -228,9 +230,9 @@ Checked and not changed:
 
 | Phase | Scope | Depends on |
 |---|---|---|
-| 0 | Core: Symfony 8 constraints, `SymfonyTransport::fromClient()`, `ResetInterface` on the request budget. Done in php-outbound 0.4.0; `ScopeResolver` in the core is still open | php-outbound |
+| 0 | Core: Symfony 8 constraints, `SymfonyTransport::fromClient()`, `ResetInterface` on the request budget. Done in php-outbound 0.4.0; `ScopeResolver` stays in the bundle (open question 2) | php-outbound |
 | 1 | Bundle MVP: wiring, configuration, context, caches, commands, test integration, cache warmer. Done, runs against php-outbound 0.4.0 | none |
-| 2 | Profiler panel | `CallObserver` in the core |
+| 2 | Profiler panel. Done, needs the `CallObserver` release of php-outbound | `CallObserver` in the core |
 | 3 | HTTP cache reporters, contrib Flex recipe | demand |
 
 ## Risks
@@ -245,11 +247,11 @@ Checked and not changed:
 ## Open questions
 
 1. Decided: the bundle uses a client of its own, traced by the profiler through the `http_client.client` tag. The app client is opt-in.
-2. `ScopeResolver` belongs in the core as a generic interface, next to `CallContext` and `ScopeRunner`, so both integrations use it. Recommendation: yes.
+2. Decided: `ScopeResolver` stays in the bundle. Its signature takes a Symfony `Request`, and TYPO3 derives the scope from the site, so a core interface would need a framework-neutral signature with the bundle as its only user.
 3. Settings only in bundle configuration, or also resolving container parameters directly?
 4. Decided: the package is `konradmichalik/symfony-outbound-bundle`, the same as the repository. `konradmichalik/outbound-bundle` (0.1.0) is abandoned on Packagist.
-5. Is the profiler panel worth the `CallObserver` seam in the core now, or only together with the TYPO3 Admin Panel module? Recommendation: decide both together.
+5. Decided: the `CallObserver` seam is in the core now. The TYPO3 Admin Panel module can use it later.
 
 ## Decision criterion
 
-Phase 1 is implemented and tested against demo kernels only. Before a release it needs a real Symfony project, see the risk of having no own consumer. Phase 2 follows when the profiler and `CallObserver` work is done for TYPO3 anyway.
+Phases 1 and 2 are implemented and tested against demo kernels only. Before a release they need a real Symfony project, see the risk of having no own consumer.

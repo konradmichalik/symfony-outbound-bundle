@@ -19,6 +19,7 @@ use KonradMichalik\Outbound\Support\Clock;
 use KonradMichalik\Outbound\Transport\SymfonyTransport;
 use KonradMichalik\OutboundBundle\Cache\{LockFactoryCacheLock, PoolResponseCache, PoolStateStore};
 use KonradMichalik\OutboundBundle\Context\{RequestStackContext, SettingValue};
+use KonradMichalik\OutboundBundle\Profiler\ProfilerPass;
 use Symfony\Component\Config\Definition\Configurator\DefinitionConfigurator;
 use Symfony\Component\DependencyInjection\Compiler\ServiceLocatorTagPass;
 use Symfony\Component\DependencyInjection\{ContainerBuilder, Reference};
@@ -48,6 +49,7 @@ final class OutboundBundle extends AbstractBundle
     {
         parent::build($container);
         $container->addCompilerPass(new OutboundCompilerPass());
+        $container->addCompilerPass(new ProfilerPass());
     }
 
     public function configure(DefinitionConfigurator $definition): void
