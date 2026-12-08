@@ -2,6 +2,15 @@
 
 declare(strict_types=1);
 
+/*
+ * This file is part of the "symfony-outbound-bundle" Symfony bundle.
+ *
+ * (c) Konrad Michalik <hej@konradmichalik.dev>
+ *
+ * For the full copyright and license information, please view the LICENSE
+ * file that was distributed with this source code.
+ */
+
 namespace KonradMichalik\OutboundBundle\Tests\Functional;
 
 use KonradMichalik\Outbound\Testing\OutboundTestTrait;
@@ -13,11 +22,6 @@ use Symfony\Bundle\FrameworkBundle\Test\KernelTestCase;
 final class ContactsApiTest extends KernelTestCase
 {
     use OutboundTestTrait;
-
-    protected static function createKernel(array $options = []): Kernel
-    {
-        return new Kernel('test', true, $options['outbound'] ?? [], $options['cacheId'] ?? '');
-    }
 
     protected function setUp(): void
     {
@@ -62,5 +66,10 @@ final class ContactsApiTest extends KernelTestCase
         $this->mockEndpoint(ContactsApi::class, 'find')->respondWithJson(['id' => 1, 'name' => 'Ada']);
 
         self::assertInstanceOf(ContactsApi::class, self::getContainer()->get(ContactsApi::class));
+    }
+
+    protected static function createKernel(array $options = []): Kernel
+    {
+        return new Kernel('test', true, $options['outbound'] ?? [], $options['cacheId'] ?? '');
     }
 }

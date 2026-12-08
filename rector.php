@@ -3,7 +3,7 @@
 declare(strict_types=1);
 
 /*
- * This file is part of the "symfony-outbound-bundle" Composer package.
+ * This file is part of the "symfony-outbound-bundle" Symfony bundle.
  *
  * (c) Konrad Michalik <hej@konradmichalik.dev>
  *

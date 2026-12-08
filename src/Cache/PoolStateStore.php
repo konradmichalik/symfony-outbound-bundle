@@ -3,9 +3,9 @@
 declare(strict_types=1);
 
 /*
- * This file is part of the "outbound-bundle" Composer package.
+ * This file is part of the "symfony-outbound-bundle" Symfony bundle.
  *
- * (c) 2026 Konrad Michalik <hej@konradmichalik.dev>
+ * (c) Konrad Michalik <hej@konradmichalik.dev>
  *
  * For the full copyright and license information, please view the LICENSE
  * file that was distributed with this source code.
@@ -43,7 +43,7 @@ final readonly class PoolStateStore implements StateStore
     {
         $value = $this->cache->get(PoolKey::key($key));
 
-        /** @var array<string, mixed>|null $value */
+        /* @var array<string, mixed>|null $value */
         return is_array($value) ? $value : null;
     }
 

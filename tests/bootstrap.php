@@ -3,9 +3,9 @@
 declare(strict_types=1);
 
 /*
- * This file is part of the "outbound-bundle" Composer package.
+ * This file is part of the "symfony-outbound-bundle" Symfony bundle.
  *
- * (c) 2026 Konrad Michalik <hej@konradmichalik.dev>
+ * (c) Konrad Michalik <hej@konradmichalik.dev>
  *
  * For the full copyright and license information, please view the LICENSE
  * file that was distributed with this source code.
@@ -14,7 +14,7 @@ declare(strict_types=1);
 use KonradMichalik\OutboundBundle\Tests\Functional\App\Kernel;
 use Symfony\Component\Filesystem\Filesystem;
 
-require dirname(__DIR__).'/vendor/autoload.php';
+require __DIR__.'/../vendor/autoload.php';
 
 // The test kernels cache their containers per configuration, and a change to the bundle class does not invalidate them.
 (new Filesystem())->remove(Kernel::testDirectory());

@@ -2,13 +2,21 @@
 
 declare(strict_types=1);
 
+/*
+ * This file is part of the "symfony-outbound-bundle" Symfony bundle.
+ *
+ * (c) Konrad Michalik <hej@konradmichalik.dev>
+ *
+ * For the full copyright and license information, please view the LICENSE
+ * file that was distributed with this source code.
+ */
+
 namespace KonradMichalik\OutboundBundle\Tests\Functional;
 
 use KonradMichalik\Outbound\Runtime\RequestBudget;
 use KonradMichalik\Outbound\Testing\OutboundTestTrait;
 use KonradMichalik\OutboundBundle\Tests\Functional\App\Api\ContactsApi;
-use KonradMichalik\OutboundBundle\Tests\Functional\App\Kernel;
-use KonradMichalik\OutboundBundle\Tests\Functional\App\TenantResolver;
+use KonradMichalik\OutboundBundle\Tests\Functional\App\{Kernel, TenantResolver};
 use PHPUnit\Framework\Attributes\{DataProvider, Test};
 use ReflectionProperty;
 use Symfony\Bundle\FrameworkBundle\Console\Application;
@@ -24,11 +32,6 @@ use function uniqid;
 final class BundleWiringTest extends KernelTestCase
 {
     use OutboundTestTrait;
-
-    protected static function createKernel(array $options = []): Kernel
-    {
-        return new Kernel('test', true, $options['outbound'] ?? [], $options['cacheId'] ?? '');
-    }
 
     protected function setUp(): void
     {
@@ -134,5 +137,10 @@ final class BundleWiringTest extends KernelTestCase
     {
         $this->expectException(InvalidConfigurationException::class);
         self::bootKernel(['outbound' => ['runtime' => ['webTimeuot' => 1]], 'cacheId' => uniqid('invalid', true)]);
+    }
+
+    protected static function createKernel(array $options = []): Kernel
+    {
+        return new Kernel('test', true, $options['outbound'] ?? [], $options['cacheId'] ?? '');
     }
 }

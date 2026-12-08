@@ -2,6 +2,15 @@
 
 declare(strict_types=1);
 
+/*
+ * This file is part of the "symfony-outbound-bundle" Symfony bundle.
+ *
+ * (c) Konrad Michalik <hej@konradmichalik.dev>
+ *
+ * For the full copyright and license information, please view the LICENSE
+ * file that was distributed with this source code.
+ */
+
 namespace KonradMichalik\OutboundBundle\Tests\Functional\App;
 
 use KonradMichalik\OutboundBundle\OutboundBundle;
@@ -10,6 +19,7 @@ use Symfony\Bundle\FrameworkBundle\Kernel\MicroKernelTrait;
 use Symfony\Component\DependencyInjection\Loader\Configurator\ContainerConfigurator;
 use Symfony\Component\HttpKernel\Kernel as BaseKernel;
 
+use function dirname;
 use function sys_get_temp_dir;
 
 final class Kernel extends BaseKernel
@@ -51,6 +61,11 @@ final class Kernel extends BaseKernel
         return self::testDirectory().'/log';
     }
 
+    public function getProjectDir(): string
+    {
+        return __DIR__;
+    }
+
     protected function configureContainer(ContainerConfigurator $container): void
     {
         $container->extension('framework', ['secret' => 'test', 'test' => true]);
@@ -61,10 +76,5 @@ final class Kernel extends BaseKernel
         if (!isset($this->outbound['discover'])) {
             $container->services()->defaults()->autowire()->autoconfigure()->load('KonradMichalik\\OutboundBundle\\Tests\\Functional\\App\\Api\\', __DIR__.'/Api/');
         }
-    }
-
-    public function getProjectDir(): string
-    {
-        return __DIR__;
     }
 }
