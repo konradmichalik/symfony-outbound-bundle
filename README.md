@@ -29,7 +29,7 @@
 ### Composer
 
 ```bash
-composer require konradmichalik/outbound-bundle
+composer require konradmichalik/symfony-outbound-bundle
 ```
 
 Symfony Flex registers the bundle. Without Flex, add it to `config/bundles.php`:

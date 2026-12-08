@@ -1,5 +1,5 @@
 {
-	"name": "konradmichalik/outbound-bundle",
+	"name": "konradmichalik/symfony-outbound-bundle",
 	"description": "Symfony bundle for php-outbound: typed API interfaces as autowired services",
 	"type": "symfony-bundle",
 	"license": "MIT",

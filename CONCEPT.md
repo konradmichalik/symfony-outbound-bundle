@@ -19,7 +19,7 @@ The bundle only wires the core to Symfony components. It adds no HTTP features o
 
 | | |
 |---|---|
-| Name | `konradmichalik/outbound-bundle` |
+| Name | `konradmichalik/symfony-outbound-bundle` |
 | Namespace | `KonradMichalik\OutboundBundle\` |
 | Type | `symfony-bundle` |
 | License | MIT, same as the core (the TYPO3 integration stays GPL) |
@@ -247,7 +247,7 @@ Checked and not changed:
 1. Decided: the bundle uses a client of its own, traced by the profiler through the `http_client.client` tag. The app client is opt-in.
 2. `ScopeResolver` belongs in the core as a generic interface, next to `CallContext` and `ScopeRunner`, so both integrations use it. Recommendation: yes.
 3. Settings only in bundle configuration, or also resolving container parameters directly?
-4. Package name: `outbound-bundle` or `symfony-outbound`, in line with `typo3-outbound`?
+4. Decided: the package is `konradmichalik/symfony-outbound-bundle`, the same as the repository. `konradmichalik/outbound-bundle` (0.1.0) is abandoned on Packagist.
 5. Is the profiler panel worth the `CallObserver` seam in the core now, or only together with the TYPO3 Admin Panel module? Recommendation: decide both together.
 
 ## Decision criterion
