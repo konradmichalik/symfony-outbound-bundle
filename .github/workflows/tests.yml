@@ -12,9 +12,11 @@ jobs:
       fail-fast: false
       matrix:
         include:
-          - { php: '8.2', symfony: '^7.4', dependencies: highest }
-          - { php: '8.2', symfony: '^7.4', dependencies: lowest }
-          - { php: '8.4', symfony: '^7.4', dependencies: highest }
+          - { php: '8.2', dependencies: lowest }
+          - { php: '8.2', dependencies: highest }
+          - { php: '8.3', dependencies: highest }
+          - { php: '8.4', dependencies: highest }
+          - { php: '8.5', dependencies: highest }
     steps:
       - uses: actions/checkout@v4
       - uses: shivammathur/setup-php@v2
@@ -24,4 +26,6 @@ jobs:
       - uses: ramsey/composer-install@v3
         with:
           dependency-versions: ${{ matrix.dependencies }}
-      - run: vendor/bin/phpunit
+      # Symfony 7.4.0 era components leave exception handlers behind after a booted test kernel,
+      # which PHPUnit reports as risky. Everything else still has to pass.
+      - run: vendor/bin/phpunit ${{ matrix.dependencies == 'lowest' && '--do-not-fail-on-risky' || '' }}
