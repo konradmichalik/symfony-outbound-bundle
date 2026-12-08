@@ -14,6 +14,7 @@ jobs:
         include:
           - { php: '8.2', dependencies: lowest }
           - { php: '8.2', dependencies: highest }
+          - { php: '8.4', dependencies: lowest, symfony: '^8.1' }
           - { php: '8.3', dependencies: highest }
           - { php: '8.4', dependencies: highest }
           - { php: '8.5', dependencies: highest }
@@ -23,6 +24,9 @@ jobs:
         with:
           php-version: ${{ matrix.php }}
           coverage: none
+      # Without a pin, lowest resolves to Symfony 7.4 here and never tests the 8.1 floor.
+      - if: matrix.symfony
+        run: composer require --no-update symfony/framework-bundle:"${{ matrix.symfony }}"
       - uses: ramsey/composer-install@v3
         with:
           dependency-versions: ${{ matrix.dependencies }}

@@ -22,6 +22,15 @@ final class ExtensionTest extends TestCase
     }
 
     #[Test]
+    public function theTransportTrustsTheConfiguredProxy(): void
+    {
+        $definition = $this->load(['proxy' => 'http://10.0.0.5:3128', 'no_proxy' => 'localhost'])->getDefinition(SymfonyTransport::class);
+
+        self::assertSame([SymfonyTransport::class, 'fromClient'], $definition->getFactory());
+        self::assertSame(['http://10.0.0.5:3128', 'localhost'], [$definition->getArgument(1), $definition->getArgument(2)]);
+    }
+
+    #[Test]
     public function anAppClientIsUsedOnlyWhenConfigured(): void
     {
         $builder = $this->load(['http_client' => 'http_client']);

@@ -4,11 +4,13 @@ declare(strict_types=1);
 
 namespace KonradMichalik\OutboundBundle\Tests\Functional;
 
+use KonradMichalik\Outbound\Runtime\RequestBudget;
 use KonradMichalik\Outbound\Testing\OutboundTestTrait;
 use KonradMichalik\OutboundBundle\Tests\Functional\App\Api\ContactsApi;
 use KonradMichalik\OutboundBundle\Tests\Functional\App\Kernel;
 use KonradMichalik\OutboundBundle\Tests\Functional\App\TenantResolver;
 use PHPUnit\Framework\Attributes\{DataProvider, Test};
+use ReflectionProperty;
 use Symfony\Bundle\FrameworkBundle\Console\Application;
 use Symfony\Bundle\FrameworkBundle\Test\KernelTestCase;
 use Symfony\Component\Cache\Adapter\TagAwareAdapterInterface;
@@ -110,6 +112,21 @@ final class BundleWiringTest extends KernelTestCase
     {
         $this->expectException(InvalidConfigurationException::class);
         self::bootKernel(['outbound' => ['runtime' => ['webTimeout' => '3s']], 'cacheId' => uniqid('invalid', true)]);
+    }
+
+    #[Test]
+    public function theRequestBudgetStartsOverAfterAWorkerReset(): void
+    {
+        self::bootKernel();
+        self::getContainer()->get('request_stack')->push(Request::create('/'));
+        $budget = self::getContainer()->get(RequestBudget::class);
+        $startedAt = new ReflectionProperty(RequestBudget::class, 'startedAt');
+        $budget->remaining();
+        self::assertNotNull($startedAt->getValue($budget));
+
+        self::getContainer()->get('services_resetter')->reset();
+
+        self::assertNull($startedAt->getValue($budget));
     }
 
     #[Test]

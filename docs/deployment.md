@@ -38,7 +38,7 @@ outbound:
 
 ## Workers
 
-In worker runtimes such as FrankenPHP or RoadRunner, the bundle's request context implements `ResetInterface`, so `kernel.reset` clears the remembered scope between requests.
+In worker runtimes such as FrankenPHP or RoadRunner, `kernel.reset` clears the remembered scope of the request context and starts the request budget over between requests.
 
 ## See also
 

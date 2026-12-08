@@ -24,7 +24,7 @@
 ### Requirements
 
 - PHP 8.2, 8.3, 8.4 or 8.5
-- Symfony 7.4
+- Symfony 7.4 or 8.x from 8.1 (needs PHP 8.4+)
 
 ### Composer
 

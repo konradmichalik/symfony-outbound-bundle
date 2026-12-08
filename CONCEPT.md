@@ -1,6 +1,6 @@
 # Concept: Symfony bundle for Outbound
 
-Status: phase 1 implemented, December 2026. Revised after review and implementation. Checked against php-outbound 0.2.0 and typo3-outbound `4a2fcde`. Line references to the core point to the installed 0.2.0.
+Status: phase 1 implemented, December 2026. Revised after review and implementation. Checked against php-outbound 0.4.0 and typo3-outbound `4a2fcde`. Line references to the core point to 0.4.0 where they were rechecked, older ones to 0.2.0.
 
 ## Goal
 
@@ -24,12 +24,10 @@ The bundle only wires the core to Symfony components. It adds no HTTP features o
 | Type | `symfony-bundle` |
 | License | MIT, same as the core (the TYPO3 integration stays GPL) |
 | PHP | `^8.2` |
-| Symfony | `^7.4` today. `^7.4 \|\| ^8.0` (PHP `^8.4` with Symfony 8) once php-outbound allows it |
+| Symfony | `^7.4 \|\| ^8.1` (PHP `^8.4` with Symfony 8), the same range as php-outbound 0.4 |
 | Requires | `php-outbound`, `symfony/framework-bundle`, `symfony/cache`, `symfony/lock` (the core requires none of the last two) |
 
 Separate repository, like `cuyz/valinor-bundle` for Valinor. The core keeps its rule that nothing in it depends on a framework.
-
-Prerequisite: the core requires its Symfony components with `^7.4` only (`composer.json:34-41`). Supporting Symfony 8 needs `^7.4 || ^8.0` in php-outbound first.
 
 ## Usage
 
@@ -83,14 +81,14 @@ No registration of the interface. The default `App\` resource scan in `config/se
 
 ### Transport
 
-The bundle builds `new SymfonyTransport($client)` on a client of its own (`HttpClient::create()`, tagged `http_client.client`), or on the service named in `outbound.http_client`. No extra decoration is needed for the private network block: `SymfonyTransport::request()` wraps whatever client it gets in `NoPrivateNetworkHttpClient` per call, unless the connection opts out (`SymfonyTransport.php:75`). `SymfonyTransport::create()` only adds `ProxyAddressClient` for a trusted proxy.
+The bundle builds the transport with `SymfonyTransport::fromClient()` on a client of its own (`HttpClient::create()`, tagged `http_client.client`), or on the service named in `outbound.http_client`. No extra decoration is needed for the private network block: `SymfonyTransport::request()` wraps whatever client it gets in `NoPrivateNetworkHttpClient` per call, unless the connection opts out (`SymfonyTransport.php:92` in 0.4.0). `fromClient()` applies proxy and no_proxy and adds `ProxyAddressClient` for a trusted proxy.
 
 Consequences:
 
 - The tag `http_client.client` lets `HttpClientPass` trace the bundle client, so calls appear in the HttpClient panel of the profiler without the app client.
 - Option `outbound.proxy` and `outbound.no_proxy` are applied with `withOptions()` and, for a proxy, wrapped in `ProxyAddressClient`. This is required when the framework client uses a proxy on a private address, otherwise the private network block rejects every call.
 - The app client brings its own defaults (`base_uri`, default headers, auth options) and a logger that writes full URLs, query API keys included. Using the bundle client by default keeps both away from third party APIs. An app client is used only when configured.
-- `SymfonyTransport` is `@internal` today. The core marks it `@api`, or exposes a small public factory taking a client, `proxy` and `no_proxy`.
+- `SymfonyTransport` stays `@internal`. The bundle only calls `SymfonyTransport::fromClient()`, which php-outbound 0.4 marks `@api`.
 - The injected client keeps the security parity test: a call to a private address must be blocked with the bundle's client.
 
 ### Context: scope, settings, language
@@ -105,9 +103,9 @@ Consequences:
 
 ### Long-running processes
 
-Implemented: `RequestStackContext` implements `ResetInterface`, which autoconfiguration tags with `kernel.reset`. The core's `RequestBudget`, `Flight` and `EtagMemory` still need the same.
+Implemented: `RequestStackContext` implements `ResetInterface`, which autoconfiguration tags with `kernel.reset`. Since php-outbound 0.4 `RequestBudget` does the same (`RequestBudget.php:35`), covered by `BundleWiringTest`. `Flight` and `EtagMemory` are not container services (excluded in `config/services.php`), so the resetter does not reach them.
 
-`RequestBudget` keeps `$startedAt` (`RequestBudget.php:36`) and the core has no `ResetInterface`. In a worker runtime (FrankenPHP worker, RoadRunner) the budget of one request would carry into the next, and `SapiExecutionContext` reports such SAPIs as web.
+Before 0.4, `RequestBudget` kept `$startedAt` across requests: in a worker runtime (FrankenPHP worker, RoadRunner) the budget of one request carried into the next, and `SapiExecutionContext` reports such SAPIs as web.
 
 - Stateful core services (`RequestBudget`, `EtagMemory`, `Flight`, the scope stack of the context) get the tag `kernel.reset`. Preferred: the core implements `Symfony\Contracts\Service\ResetInterface`, the bundle only tags.
 - The bundle's `ExecutionContext` decides `isWeb()` from the request stack rather than from `PHP_SAPI` alone: a main request means web, none means CLI or worker.
@@ -179,7 +177,6 @@ src/
   Cache/PoolKey.php                  # PSR-6 safe keys and tags
   Cache/LockFactoryCacheLock.php
   Mapping/ValinorCacheFactory.php
-  Transport/TransportFactory.php
   Cache/LifetimeCapReporter.php      # phase 3
   Context/RequestStackContext.php
   Context/SettingValue.php           # one service per setting, lazy env resolution
@@ -207,14 +204,13 @@ Done:
 
 Open:
 
-- Reset test: two requests in one kernel get separate request budgets (needs `ResetInterface` in the core)
-- Symfony 8 in the matrix (needs the core constraints)
+- None. The reset test and Symfony 8 (on the PHP 8.4 and 8.5 highest jobs) came with php-outbound 0.4
 
 ## Follow-ups in php-outbound found by the review
 
-Implemented in php-outbound PR #17 (`feat/symfony-bundle-seams`), waiting for a release before the bundle uses them:
+Released in php-outbound 0.4.0 (PR #17) and used by the bundle:
 
-- `SymfonyTransport::fromClient(HttpClientInterface, ?string $proxy, ?string $noProxy)`, used by `create()`. Replaces the bundle's `TransportFactory`
+- `SymfonyTransport::fromClient(HttpClientInterface, ?string $proxy, ?string $noProxy)`, used by `create()`. Replaced the bundle's `TransportFactory`
 - A `Secret` reference to request data is rejected (`HTTP_*`, `REDIRECT_*`, `PHP_AUTH_*`, `SSL_CLIENT_*`, `QUERY_STRING`, `REQUEST_URI` and similar): CGI and PHP put these into `$_SERVER`
 - Breaker, rate limiter and quota state are kept per scope when the base URI, default headers or credentials (including the `TokenLogin` body) come from a setting or secret
 - `RequestBudget` implements `ResetInterface`, so autoconfiguration resets it between requests of a worker
@@ -232,8 +228,8 @@ Checked and not changed:
 
 | Phase | Scope | Depends on |
 |---|---|---|
-| 0 | Core: Symfony 8 constraints, `SymfonyTransport` as `@api` (or a public factory for client, proxy, no_proxy), `ResetInterface` on stateful services, optional `ScopeResolver` (#13 lazy `create()` only if still needed) | php-outbound |
-| 1 | Bundle MVP: wiring, configuration, context, caches, commands, test integration, cache warmer. Done, runs against php-outbound 0.2.0 without phase 0 | none |
+| 0 | Core: Symfony 8 constraints, `SymfonyTransport::fromClient()`, `ResetInterface` on the request budget. Done in php-outbound 0.4.0; `ScopeResolver` in the core is still open | php-outbound |
+| 1 | Bundle MVP: wiring, configuration, context, caches, commands, test integration, cache warmer. Done, runs against php-outbound 0.4.0 | none |
 | 2 | Profiler panel | `CallObserver` in the core |
 | 3 | HTTP cache reporters, contrib Flex recipe | demand |
 

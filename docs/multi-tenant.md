@@ -9,7 +9,7 @@ interface ScopeResolver
 }
 ```
 
-A scope gives a site or tenant its own settings. Cached responses are keyed by URL and credentials, so scopes with different base URIs or accounts never share them. Fetched tokens are kept per scope. With php-outbound 0.2, breaker and rate limit state are kept per scope only when the base URI comes from a setting; otherwise all scopes of a connection share them.
+A scope gives a site or tenant its own settings. Cached responses are keyed by URL and credentials, so scopes with different base URIs or accounts never share them. Fetched tokens are kept per scope. Breaker, rate limit and quota state are kept per scope when the base URI, default headers or credentials of a connection come from a setting or secret; otherwise all scopes of a connection share them. This also holds when every scope resolves to the same account, so with several scopes on one account the local `#[RateLimit]` allows the declared limit once per scope.
 
 ## Set up a resolver
 
@@ -65,7 +65,7 @@ A request for which the resolver returns `null` uses `outbound.settings`, and it
 
 ## Secrets per tenant
 
-Secret references (`env:NAME`) can name any environment variable of the server. Never let tenants edit them.
+Secret references (`env:NAME`) can name any environment variable of the server except request data such as `HTTP_*`. Never let tenants edit them.
 
 ## See also
 

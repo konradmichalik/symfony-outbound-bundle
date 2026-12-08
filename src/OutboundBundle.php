@@ -19,7 +19,6 @@ use KonradMichalik\Outbound\Support\Clock;
 use KonradMichalik\Outbound\Transport\SymfonyTransport;
 use KonradMichalik\OutboundBundle\Cache\{LockFactoryCacheLock, PoolResponseCache, PoolStateStore};
 use KonradMichalik\OutboundBundle\Context\{RequestStackContext, SettingValue};
-use KonradMichalik\OutboundBundle\Transport\TransportFactory;
 use Symfony\Component\Config\Definition\Configurator\DefinitionConfigurator;
 use Symfony\Component\DependencyInjection\Compiler\ServiceLocatorTagPass;
 use Symfony\Component\DependencyInjection\ContainerBuilder;
@@ -147,7 +146,7 @@ final class OutboundBundle extends AbstractBundle
         $builder->register(LockFactoryCacheLock::class, LockFactoryCacheLock::class)
             ->setArguments([new Reference($config['lock_factory']), new Reference(Clock::class), new Reference(Settings::class)]);
         $builder->register(SymfonyTransport::class, SymfonyTransport::class)
-            ->setFactory([TransportFactory::class, 'create'])
+            ->setFactory([SymfonyTransport::class, 'fromClient'])
             ->setArguments([new Reference($client), $config['proxy'], $config['no_proxy']]);
         $builder->register(Settings::class, Settings::class)
             ->setFactory([Settings::class, 'fromArray'])

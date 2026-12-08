@@ -31,7 +31,7 @@ outbound:
         crm.token: 'env:CRM_TOKEN'
 ```
 
-`Secret()` values are not held in the configuration: the setting names an environment variable as `env:NAME`, which php-outbound reads from `$_ENV`, `$_SERVER` or `getenv()`. A plain value is rejected. The Symfony secrets vault is not read directly. Export a vault value to the environment for the process.
+`Secret()` values are not held in the configuration: the setting names an environment variable as `env:NAME`, which php-outbound reads from `$_ENV`, `$_SERVER` or `getenv()`. A plain value is rejected, and so is a name of request data such as `HTTP_*`, `PHP_AUTH_*` or `QUERY_STRING`. The Symfony secrets vault is not read directly. Export a vault value to the environment for the process.
 
 ## `runtime`
 
