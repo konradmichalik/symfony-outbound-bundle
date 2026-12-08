@@ -1,12 +1,13 @@
 {
-	"name": "konradmichalik/outbound-bundle",
+	"name": "konradmichalik/symfony-outbound-bundle",
 	"description": "Symfony bundle for php-outbound: typed API interfaces as autowired services",
-	"type": "symfony-bundle",
 	"license": "MIT",
+	"type": "symfony-bundle",
 	"authors": [
 		{
 			"name": "Konrad Michalik",
-			"email": "hej@konradmichalik.dev"
+			"email": "hej@konradmichalik.dev",
+			"role": "Maintainer"
 		}
 	],
 	"require": {
@@ -29,7 +30,13 @@
 		"symfony/service-contracts": "^3.5"
 	},
 	"require-dev": {
+		"armin/editorconfig-cli": "^2.2.1",
+		"ergebnis/composer-normalize": "^2.59.0",
+		"konradmichalik/php-cs-fixer-preset": "^0.4.0",
+		"phpstan/phpstan": "^2.4.0",
+		"phpstan/phpstan-phpunit": "^1.0 || ^2.0",
 		"phpunit/phpunit": "^11.5 || ^12.0",
+		"rector/rector": "^2.9.3",
 		"symfony/console": "^7.4 || ^8.1",
 		"symfony/filesystem": "^7.4 || ^8.1",
 		"symfony/yaml": "^7.4 || ^8.1"
@@ -45,6 +52,40 @@
 		}
 	},
 	"config": {
+		"allow-plugins": {
+			"ergebnis/composer-normalize": true
+		},
+		"platform": {
+			"php": "8.2"
+		},
 		"sort-packages": true
+	},
+	"scripts": {
+		"fix": [
+			"@fix:composer",
+			"@fix:editorconfig",
+			"@fix:php"
+		],
+		"fix:composer": "@composer normalize",
+		"fix:editorconfig": "@lint:editorconfig --fix",
+		"fix:php": "php-cs-fixer fix",
+		"lint": [
+			"@lint:composer",
+			"@lint:editorconfig",
+			"@lint:php"
+		],
+		"lint:composer": "@fix:composer --dry-run",
+		"lint:editorconfig": "ec --git-only",
+		"lint:php": "@fix:php --dry-run",
+		"migration": [
+			"@migration:rector"
+		],
+		"migration:rector": "rector process -c rector.php",
+		"sca": [
+			"@sca:php"
+		],
+		"sca:php": "phpstan analyse --memory-limit=2G",
+		"test": "@test:coverage --no-coverage",
+		"test:coverage": "XDEBUG_MODE=coverage phpunit -c phpunit.xml"
 	}
 }

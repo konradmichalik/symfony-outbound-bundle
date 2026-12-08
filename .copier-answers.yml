@@ -1,0 +1,18 @@
+# Changes here will be overwritten by Copier; NEVER EDIT MANUALLY
+_commit: 0.1.1
+_src_path: git@github.com:konradmichalik/php-package-template.git
+author_email: hej@konradmichalik.dev
+author_name: Konrad Michalik
+cgl: true
+composer_name: konradmichalik/outbound-bundle
+copyright_year: 2026
+description: 'Symfony bundle for php-outbound: typed API interfaces as autowired services'
+license: MIT
+maintainer: konradmichalik
+own_tests: true
+package_name: symfony-outbound-bundle
+php_max: '8.5'
+php_min: '8.2'
+php_namespace: KonradMichalik\OutboundBundle
+rector: true
+vendor: konradmichalik
