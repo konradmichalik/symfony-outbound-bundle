@@ -4,7 +4,7 @@ Guidance for coding agents working in this repository.
 
 ## Project overview
 
-PHP package `konradmichalik/outbound-bundle`. Symfony bundle for php-outbound: typed API interfaces as autowired services
+PHP package `konradmichalik/symfony-outbound-bundle`. Symfony bundle for php-outbound: typed API interfaces as autowired services
 
 - Namespace: `KonradMichalik\OutboundBundle\` (PSR-4, `src/`)
 - Supported PHP versions: `require` in `composer.json`
