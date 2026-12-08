@@ -30,9 +30,15 @@ final class Kernel extends BaseKernel
         yield new OutboundBundle();
     }
 
+    // One directory per checkout, so test runs in parallel worktrees do not clear each other's containers.
+    public static function testDirectory(): string
+    {
+        return sys_get_temp_dir().'/outbound-bundle-tests-'.md5(dirname(__DIR__, 3));
+    }
+
     public function getCacheDir(): string
     {
-        return sys_get_temp_dir().'/outbound-bundle-tests/'.md5(serialize($this->outbound).$this->cacheId).'/cache';
+        return self::testDirectory().'/'.md5(serialize($this->outbound).$this->cacheId).'/cache';
     }
 
     public function getBuildDir(): string
@@ -42,7 +48,7 @@ final class Kernel extends BaseKernel
 
     public function getLogDir(): string
     {
-        return sys_get_temp_dir().'/outbound-bundle-tests/log';
+        return self::testDirectory().'/log';
     }
 
     protected function configureContainer(ContainerConfigurator $container): void
