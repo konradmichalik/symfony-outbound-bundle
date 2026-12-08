@@ -1,0 +1,9 @@
+/.gitattributes   export-ignore
+/.github          export-ignore
+/.gitignore       export-ignore
+/CONCEPT.md       export-ignore
+/CONTRIBUTING.md  export-ignore
+/docs             export-ignore
+/icon.png         export-ignore
+/phpunit.xml      export-ignore
+/tests            export-ignore

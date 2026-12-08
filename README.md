@@ -1,4 +1,10 @@
+<div align="center">
+
+![icon](icon.png)
+
 # Symfony outbound bundle
+
+</div>
 
 [php-outbound](https://github.com/konradmichalik/php-outbound) turns API interfaces with `#[Connection]` or `#[Resource]` into typed HTTP clients, but on its own a Symfony application has to wire its cache, state store, locks, settings and HTTP client by hand. This bundle does that wiring once: API interfaces become autowirable services, and cache, state, locks and settings come from the application's own components.
 
