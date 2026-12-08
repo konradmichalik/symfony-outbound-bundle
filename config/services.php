@@ -18,7 +18,7 @@ use KonradMichalik\Outbound\Context\{CallContext, ExecutionContext, ScopeRunner}
 use KonradMichalik\Outbound\Mapping\{ResponseMapper, ValinorMapper};
 use KonradMichalik\Outbound\Metadata\Registry;
 use KonradMichalik\Outbound\Outbound;
-use KonradMichalik\Outbound\Proxy\{FileProxyStore, ProxyFactory, ProxyStore};
+use KonradMichalik\Outbound\Proxy\{FileProxyStore, ProxyStore};
 use KonradMichalik\Outbound\Resilience\{RateLimitGuard, StateStore};
 use KonradMichalik\Outbound\Support\{Clock, SystemClock};
 use KonradMichalik\Outbound\Testing\SwitchableTransport;
@@ -65,7 +65,6 @@ return static function (ContainerConfigurator $configurator): void {
     $services->set(Registry::class)->args(['$connectionChunks' => [], '$endpointChunks' => [], '$interfaces' => []]);
 
     $services->set(RequestStackContext::class)
-        ->public()
         ->args(['$settings' => service('outbound.settings')]);
     $services->alias(CallContext::class, RequestStackContext::class);
     $services->alias(ScopeRunner::class, RequestStackContext::class);
@@ -89,7 +88,6 @@ return static function (ContainerConfigurator $configurator): void {
 
     $services->set(FileProxyStore::class)->args(['%kernel.build_dir%/outbound']);
     $services->alias(ProxyStore::class, FileProxyStore::class);
-    $services->set(ProxyFactory::class)->public();
 
     $services->set(OutboundCacheWarmer::class)->tag('kernel.cache_warmer');
 
@@ -98,7 +96,7 @@ return static function (ContainerConfigurator $configurator): void {
         [LintCommand::class, 'outbound:lint', 'Audit API declarations for likely mistakes'],
         [CallCommand::class, 'outbound:call', 'Call an endpoint, or show the request with --dry-run'],
         [HealthCommand::class, 'outbound:health', 'Run all #[HealthCheck] endpoints and report deprecations'],
-        [CacheFlushCommand::class, 'outbound:cache:flush', 'Flush cached responses and pages of a connection'],
+        [CacheFlushCommand::class, 'outbound:cache:flush', 'Flush cached responses of a connection'],
         [MakeDtoCommand::class, 'outbound:make:dto', 'Generate DTO scaffolds from a sample response'],
         [GenerateCommand::class, 'outbound:generate', 'Generate interfaces and DTOs from an OpenAPI document'],
     ];

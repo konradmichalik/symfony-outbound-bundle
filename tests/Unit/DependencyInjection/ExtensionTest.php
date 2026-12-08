@@ -1,0 +1,45 @@
+<?php
+
+declare(strict_types=1);
+
+namespace KonradMichalik\OutboundBundle\Tests\Unit\DependencyInjection;
+
+use KonradMichalik\Outbound\Transport\SymfonyTransport;
+use KonradMichalik\OutboundBundle\OutboundBundle;
+use PHPUnit\Framework\Attributes\Test;
+use PHPUnit\Framework\TestCase;
+use Symfony\Component\DependencyInjection\{ContainerBuilder, Reference};
+
+final class ExtensionTest extends TestCase
+{
+    #[Test]
+    public function theTransportUsesATracedClientOfItsOwnByDefault(): void
+    {
+        $builder = $this->load([]);
+
+        self::assertEquals(new Reference('outbound.http_client'), $builder->getDefinition(SymfonyTransport::class)->getArgument(0));
+        self::assertTrue($builder->getDefinition('outbound.http_client')->hasTag('http_client.client'));
+    }
+
+    #[Test]
+    public function anAppClientIsUsedOnlyWhenConfigured(): void
+    {
+        $builder = $this->load(['http_client' => 'http_client']);
+
+        self::assertEquals(new Reference('http_client'), $builder->getDefinition(SymfonyTransport::class)->getArgument(0));
+        self::assertFalse($builder->hasDefinition('outbound.http_client'));
+    }
+
+    /**
+     * @param array<string, mixed> $config
+     */
+    private function load(array $config): ContainerBuilder
+    {
+        $builder = new ContainerBuilder();
+        $builder->setParameter('kernel.environment', 'prod');
+        $builder->setParameter('kernel.build_dir', sys_get_temp_dir());
+        (new OutboundBundle())->getContainerExtension()?->load([$config], $builder);
+
+        return $builder;
+    }
+}

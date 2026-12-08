@@ -106,6 +106,13 @@ final class BundleWiringTest extends KernelTestCase
     }
 
     #[Test]
+    public function aRuntimeValueThatIsNoNumberFailsTheContainerBuild(): void
+    {
+        $this->expectException(InvalidConfigurationException::class);
+        self::bootKernel(['outbound' => ['runtime' => ['webTimeout' => '3s']], 'cacheId' => uniqid('invalid', true)]);
+    }
+
+    #[Test]
     public function anUnknownRuntimeSettingFailsTheContainerBuild(): void
     {
         $this->expectException(InvalidConfigurationException::class);

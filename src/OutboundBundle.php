@@ -25,15 +25,12 @@ use Symfony\Component\DependencyInjection\Compiler\ServiceLocatorTagPass;
 use Symfony\Component\DependencyInjection\ContainerBuilder;
 use Symfony\Component\DependencyInjection\Loader\Configurator\ContainerConfigurator;
 use Symfony\Component\DependencyInjection\Reference;
+use Symfony\Component\HttpClient\HttpClient;
 use Symfony\Component\HttpKernel\Bundle\AbstractBundle;
 use Symfony\Component\RateLimiter\Storage\CacheStorage;
+use Symfony\Contracts\HttpClient\HttpClientInterface;
 
-use function array_diff;
-use function array_keys;
 use function hash;
-use function implode;
-use function is_array;
-use function is_string;
 
 /**
  * OutboundBundle.
@@ -47,8 +44,6 @@ use function is_string;
  */
 final class OutboundBundle extends AbstractBundle
 {
-    private const RUNTIME_KEYS = ['webTimeout', 'cliTimeout', 'webBudget', 'webRetryAfterCap', 'cliRetryAfterCap', 'maxResponseBytes'];
-
     protected string $extensionAlias = 'outbound';
 
     public function build(ContainerBuilder $container): void
@@ -68,16 +63,21 @@ final class OutboundBundle extends AbstractBundle
                     ->variablePrototype()->end()
                 ->end()
                 ->arrayNode('runtime')
-                    ->info('Timeouts, request budget and response size limit of php-outbound: '.implode(', ', self::RUNTIME_KEYS))
-                    ->normalizeKeys(false)
-                    ->useAttributeAsKey('key')
-                    ->scalarPrototype()->end()
-                    ->validate()
-                        ->ifTrue(static fn (array $values): bool => [] !== array_diff(array_keys($values), self::RUNTIME_KEYS))
-                        ->thenInvalid('Unknown runtime setting. Allowed: '.implode(', ', self::RUNTIME_KEYS))
+                    ->addDefaultsIfNotSet()
+                    ->info('Timeouts in seconds, request budget and response size limit of php-outbound. Unset keys keep the php-outbound default.')
+                    ->children()
+                        ->floatNode('webTimeout')->min(0.001)->end()
+                        ->floatNode('cliTimeout')->min(0.001)->end()
+                        ->floatNode('webBudget')->min(0.001)->end()
+                        ->floatNode('webRetryAfterCap')->min(0.001)->end()
+                        ->floatNode('cliRetryAfterCap')->min(0.001)->end()
+                        ->integerNode('maxResponseBytes')->min(1)->end()
                     ->end()
                 ->end()
-                ->scalarNode('http_client')->info('Service id of the HTTP client the transport uses.')->defaultValue('http_client')->end()
+                ->scalarNode('http_client')
+                    ->info('Service id of the HTTP client. Default: a client of its own, so default options and the logger of the app client never reach third party APIs.')
+                    ->defaultNull()
+                ->end()
                 ->scalarNode('proxy')->info('Trusted proxy, applied to the client.')->defaultNull()->end()
                 ->scalarNode('no_proxy')->defaultNull()->end()
                 ->arrayNode('discover')
@@ -109,44 +109,60 @@ final class OutboundBundle extends AbstractBundle
     }
 
     /**
-     * @param array<string, mixed> $config
+     * @param array{
+     *     settings: array<string, mixed>,
+     *     runtime: array<string, float|int>,
+     *     http_client: ?string,
+     *     proxy: ?string,
+     *     no_proxy: ?string,
+     *     discover: list<string>,
+     *     cache: array{pool: string, state_pool: string},
+     *     lock_factory: string,
+     *     scope_resolver: ?string,
+     * } $config
      */
     public function loadExtension(array $config, ContainerConfigurator $container, ContainerBuilder $builder): void
     {
         $container->import('../config/services.php');
 
-        if (is_string($config['scope_resolver'])) {
+        if (null !== $config['scope_resolver']) {
             $builder->getDefinition(RequestStackContext::class)->setArgument('$resolver', new Reference($config['scope_resolver']));
         }
 
-        $pool = new Reference((string) $config['cache']['pool']);
-        $state = new Reference((string) $config['cache']['state_pool']);
+        $client = $config['http_client'];
+        if (null === $client) {
+            $client = 'outbound.http_client';
+            // The tag lets the profiler trace the client like the framework's own ones.
+            $builder->register($client, HttpClientInterface::class)
+                ->setFactory([HttpClient::class, 'create'])
+                ->addTag('http_client.client');
+        }
+
+        $pool = new Reference($config['cache']['pool']);
+        $state = new Reference($config['cache']['state_pool']);
 
         $builder->register(PoolResponseCache::class, PoolResponseCache::class)->setArguments([$pool]);
         $builder->register(PoolStateStore::class, PoolStateStore::class)->setArguments([$state]);
         $builder->register('outbound.rate_limiter_storage', CacheStorage::class)->setArguments([$state]);
         $builder->register(LockFactoryCacheLock::class, LockFactoryCacheLock::class)
-            ->setArguments([new Reference((string) $config['lock_factory']), new Reference(Clock::class), new Reference(Settings::class)]);
+            ->setArguments([new Reference($config['lock_factory']), new Reference(Clock::class), new Reference(Settings::class)]);
         $builder->register(SymfonyTransport::class, SymfonyTransport::class)
             ->setFactory([TransportFactory::class, 'create'])
-            ->setArguments([new Reference((string) $config['http_client']), $config['proxy'], $config['no_proxy']]);
+            ->setArguments([new Reference($client), $config['proxy'], $config['no_proxy']]);
         $builder->register(Settings::class, Settings::class)
             ->setFactory([Settings::class, 'fromArray'])
             ->setArguments([$config['runtime']]);
 
         $values = [];
-        foreach (is_array($config['settings']) ? $config['settings'] : [] as $key => $value) {
-            $id = 'outbound.setting.'.hash('xxh128', (string) $key);
+        foreach ($config['settings'] as $key => $value) {
+            $id = 'outbound.setting.'.hash('xxh128', $key);
             $builder->register($id, SettingValue::class)->setArguments([$value]);
-            $values[(string) $key] = new Reference($id);
+            $values[$key] = new Reference($id);
         }
         $builder->setAlias('outbound.settings', (string) ServiceLocatorTagPass::register($builder, $values));
 
-        $directories = is_array($config['discover']) ? $config['discover'] : [];
-        foreach ($directories as $directory) {
-            if (is_string($directory)) {
-                OutboundServices::discover($builder, $builder->getParameterBag()->resolveValue($directory));
-            }
+        foreach ($config['discover'] as $directory) {
+            OutboundServices::discover($builder, $builder->getParameterBag()->resolveValue($directory));
         }
     }
 }
