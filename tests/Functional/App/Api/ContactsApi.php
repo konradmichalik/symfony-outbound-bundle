@@ -13,11 +13,11 @@ declare(strict_types=1);
 
 namespace KonradMichalik\OutboundBundle\Tests\Functional\App\Api;
 
-use KonradMichalik\Outbound\Attribute as Outbound;
+use KonradMichalik\Outbound\Attribute\{Get, Resource};
 
-#[Outbound\Resource('/contacts')]
+#[Resource('/contacts')]
 interface ContactsApi extends CrmApi
 {
-    #[Outbound\Get('/{id}')]
+    #[Get('/{id}')]
     public function find(int $id): ContactDto;
 }
