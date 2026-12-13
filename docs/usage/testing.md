@@ -1,3 +1,5 @@
+[Docs](../README.md) › [Usage](../usage.md) › Testing
+
 # Testing with `OutboundTestTrait`
 
 ```php
@@ -50,4 +52,4 @@ The mock is set statically, so it covers every kernel the test boots.
 
 ## See also
 
-- [Console commands](../reference.md#outboundcall): `--dry-run` shows a request without a test
+- [Reference](../reference.md#outboundcall): `--dry-run` shows a request without a test

@@ -75,46 +75,15 @@ That's it: `temperatureIn('Dresden')` sends `GET https://api.weather.example.com
 bin/console outbound:call WeatherApi::forecast city=Dresden --dry-run
 ```
 
-Everything else is opt-in on top of that. A larger API splits into resources, takes its base URI and secret from the bundle configuration, maps responses to DTOs, retries, caches and maps a 404 to `null`, all declared with attributes:
-
-```php
-use KonradMichalik\Outbound\Attribute\{Auth, Cache, Connection, Get, OnStatus, Resource, Retry};
-use KonradMichalik\Outbound\Value\{Secret, Setting};
-
-#[Connection(baseUri: new Setting('crm.baseUri'), allowedHosts: ['crm.example.com'])]
-#[Auth\Bearer(token: new Secret('crm.token'))]
-#[Retry(maxRetries: 2)]
-interface CrmApi {}
-
-#[Resource('/contacts')]
-interface ContactsApi extends CrmApi
-{
-    #[Get('/{id}')]
-    #[Cache(lifetime: 600, tags: ['crm_contact_{id}'], staleOnError: 3600)]
-    #[OnStatus(404, returns: null)]
-    public function find(int $id): ?ContactDto;
-}
-```
-
-```yaml
-# config/packages/outbound.yaml
-outbound:
-    settings:
-        crm.baseUri: '%env(CRM_BASE_URI)%'
-        crm.token: 'env:CRM_TOKEN'
-```
-
-A `Setting()` takes any value, here a Symfony env placeholder. A `Secret()` only takes the name of an environment variable as `env:NAME`, so the token itself never enters the container. See the [php-outbound documentation](https://github.com/konradmichalik/php-outbound) for every attribute and the [configuration](docs/configuration.md) for every bundle option.
+Everything else is opt-in on top of that: resources, base URIs and secrets from the bundle [settings](docs/configuration.md#settings), DTOs, retries, caching and status mapping, all declared with attributes. See the [php-outbound documentation](https://github.com/konradmichalik/php-outbound) for every attribute and the [configuration](docs/configuration.md) for every bundle option.
 
 ## 📚 Documentation
 
-| Topic | What's inside |
-|-------|---------------|
+| Chapter | What's inside |
+| --- | --- |
+| [Usage](docs/usage.md) | [Multi-tenant applications](docs/usage/multi-tenant.md), [deployment](docs/usage/deployment.md) and [testing](docs/usage/testing.md) |
 | [Configuration](docs/configuration.md) | Every `outbound` option with type, default and example: settings, runtime limits, client, proxy, pools, locks |
-| [Multi-tenant applications](docs/usage/multi-tenant.md) | Writing a `ScopeResolver`, scopes in commands and Messenger handlers, requests without a scope |
-| [Console commands](docs/reference.md) | The seven `outbound:*` commands, endpoint keys and connection names |
-| [Deployment](docs/usage/deployment.md) | Cache warmer, read-only file systems, shared state and locks on several servers |
-| [Testing](docs/usage/testing.md) | Mocking endpoints in `KernelTestCase` and `WebTestCase` |
+| [Reference](docs/reference.md) | The seven `outbound:*` console commands with options and example output |
 
 ## 🧑‍💻 Contributing
 

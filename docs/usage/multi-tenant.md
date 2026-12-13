@@ -1,3 +1,5 @@
+[Docs](../README.md) › [Usage](../usage.md) › Multi-tenant applications
+
 # Multi-tenant applications with `ScopeResolver`
 
 ```php
@@ -70,4 +72,4 @@ Secret references (`env:NAME`) can name any environment variable of the server e
 ## See also
 
 - [Configuration](../configuration.md#settings): the global settings a scope-less request uses
-- [Console commands](../reference.md#outboundcall): `--scope` on the command line
+- [Reference](../reference.md#outboundcall): `--scope` on the command line
