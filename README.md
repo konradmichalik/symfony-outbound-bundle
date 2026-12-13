@@ -14,11 +14,11 @@
 - [**Lazy settings**](docs/configuration.md#settings): each `Setting()` and `Secret()` value is resolved when it is read, so a missing env variable only breaks the calls that need it
 - [**Application caches and locks**](docs/configuration.md#cachepool): responses in a tag aware pool, breaker and rate limit state in a second pool, refresh locks from symfony/lock
 - [**Own HTTP client**](docs/configuration.md#http_client): default options and the logger of the app client never reach third party APIs, the profiler still traces calls
-- [**Multi-tenant scopes**](docs/multi-tenant.md): a `ScopeResolver` gives every request the settings of its site
+- [**Multi-tenant scopes**](docs/usage/multi-tenant.md): a `ScopeResolver` gives every request the settings of its site
 - **Own log channel**: with MonologBundle, php-outbound logs to the `outbound` channel, so its messages can be routed and filtered on their own
-- [**Console commands**](docs/console-commands.md): debug, lint, call, health check, cache flush and code generation from php-outbound
-- [**Deployment ready**](docs/deployment.md): a cache warmer generates the proxies, so a read-only file system works
-- [**Test support**](docs/testing.md): `OutboundTestTrait` from php-outbound works in `KernelTestCase` and `WebTestCase`
+- [**Console commands**](docs/reference.md): debug, lint, call, health check, cache flush and code generation from php-outbound
+- [**Deployment ready**](docs/usage/deployment.md): a cache warmer generates the proxies, so a read-only file system works
+- [**Test support**](docs/usage/testing.md): `OutboundTestTrait` from php-outbound works in `KernelTestCase` and `WebTestCase`
 
 ## 🔥 Installation
 
@@ -111,10 +111,10 @@ A `Setting()` takes any value, here a Symfony env placeholder. A `Secret()` only
 | Topic | What's inside |
 |-------|---------------|
 | [Configuration](docs/configuration.md) | Every `outbound` option with type, default and example: settings, runtime limits, client, proxy, pools, locks |
-| [Multi-tenant applications](docs/multi-tenant.md) | Writing a `ScopeResolver`, scopes in commands and Messenger handlers, requests without a scope |
-| [Console commands](docs/console-commands.md) | The seven `outbound:*` commands, endpoint keys and connection names |
-| [Deployment](docs/deployment.md) | Cache warmer, read-only file systems, shared state and locks on several servers |
-| [Testing](docs/testing.md) | Mocking endpoints in `KernelTestCase` and `WebTestCase` |
+| [Multi-tenant applications](docs/usage/multi-tenant.md) | Writing a `ScopeResolver`, scopes in commands and Messenger handlers, requests without a scope |
+| [Console commands](docs/reference.md) | The seven `outbound:*` commands, endpoint keys and connection names |
+| [Deployment](docs/usage/deployment.md) | Cache warmer, read-only file systems, shared state and locks on several servers |
+| [Testing](docs/usage/testing.md) | Mocking endpoints in `KernelTestCase` and `WebTestCase` |
 
 ## 🧑‍💻 Contributing
 
@@ -122,4 +122,4 @@ Please have a look at [`CONTRIBUTING.md`](CONTRIBUTING.md).
 
 ## ⭐ License
 
-This project is licensed under [MIT](LICENSE).
+This project is licensed under [MIT](LICENSE.md).

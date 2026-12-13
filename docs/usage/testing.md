@@ -50,4 +50,4 @@ The mock is set statically, so it covers every kernel the test boots.
 
 ## See also
 
-- [Console commands](console-commands.md#outboundcall): `--dry-run` shows a request without a test
+- [Console commands](../reference.md#outboundcall): `--dry-run` shows a request without a test

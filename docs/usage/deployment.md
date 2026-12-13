@@ -42,4 +42,4 @@ In worker runtimes such as FrankenPHP or RoadRunner, `kernel.reset` clears the r
 
 ## See also
 
-- [Configuration](configuration.md#cachestate_pool): pools and lock factory
+- [Configuration](../configuration.md#cachestate_pool): pools and lock factory

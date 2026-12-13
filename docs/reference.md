@@ -32,7 +32,7 @@ bin/console outbound:lint
 
 ## `outbound:call`
 
-Calls an endpoint. Arguments are `name=value` pairs. `--dry-run` builds and shows the request without sending it. `--scope` runs the call with the settings of that scope and needs a [`ScopeResolver`](multi-tenant.md).
+Calls an endpoint. Arguments are `name=value` pairs. `--dry-run` builds and shows the request without sending it. `--scope` runs the call with the settings of that scope and needs a [`ScopeResolver`](usage/multi-tenant.md).
 
 ```bash
 bin/console outbound:call ContactsApi::find id=42 --dry-run
@@ -73,4 +73,4 @@ bin/console outbound:generate --help
 
 ## See also
 
-- [Multi-tenant applications](multi-tenant.md): scopes for `--scope`
+- [Multi-tenant applications](usage/multi-tenant.md): scopes for `--scope`

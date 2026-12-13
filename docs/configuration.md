@@ -117,7 +117,7 @@ outbound:
 
 📝 `cache.state_pool` · 🎨 service id of a pool · 🐝 `cache.outbound_state`
 
-Breaker, rate limit and token state. The bundle defines `cache.outbound_state` on top of `cache.app`. It also holds fetched OAuth tokens unencrypted, so use a pool with `SodiumMarshaller` when that matters. On several servers this pool has to be shared, see [Deployment](deployment.md).
+Breaker, rate limit and token state. The bundle defines `cache.outbound_state` on top of `cache.app`. It also holds fetched OAuth tokens unencrypted, so use a pool with `SodiumMarshaller` when that matters. On several servers this pool has to be shared, see [Deployment](usage/deployment.md).
 
 ```yaml
 outbound:
@@ -140,7 +140,7 @@ outbound:
 
 📝 `scope_resolver` · 🎨 service id · 🐝 `null`
 
-A `ScopeResolver` for multi-tenant applications. See [Multi-tenant applications](multi-tenant.md).
+A `ScopeResolver` for multi-tenant applications. See [Multi-tenant applications](usage/multi-tenant.md).
 
 ```yaml
 outbound:
@@ -149,5 +149,5 @@ outbound:
 
 ## See also
 
-- [Multi-tenant applications](multi-tenant.md): settings, cache and state per site
-- [Deployment](deployment.md): cache warmer and several servers
+- [Multi-tenant applications](usage/multi-tenant.md): settings, cache and state per site
+- [Deployment](usage/deployment.md): cache warmer and several servers
