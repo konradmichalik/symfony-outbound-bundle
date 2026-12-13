@@ -33,7 +33,7 @@ composer sca    # PHPStan at level max
 ## Run migrations
 
 ```bash
-composer migration:rector -- --dry-run   # Rector, migrating to the lowest supported PHP version
+composer migration:rector -- --dry-run   # Rector code migration to the lowest supported PHP version
 ```
 
 ## Run tests
@@ -43,7 +43,7 @@ composer test            # PHPUnit, no coverage
 composer test:coverage   # needs Xdebug or PCOV
 ```
 
-The functional tests boot a small Symfony kernel from `tests/Functional/App/`. PHPUnit fails on warnings, notices, deprecations and risky tests.
+The functional tests boot a small Symfony kernel from `tests/Functional/App/`. PHPUnit fails on warnings and risky tests. The lowest-dependency CI jobs allow risky tests.
 
 ## Submit a pull request
 
@@ -51,6 +51,6 @@ The functional tests boot a small Symfony kernel from `tests/Functional/App/`. P
 1. Commit with `<type>: <description>`, where the type is one of `feat`, `fix`, `refactor`, `docs`, `test`, `chore`, `perf`, `ci`. One commit per logical change.
 1. Open the pull request against `main`.
 
-GitHub Actions runs PHPUnit on PHP 8.2 with the lowest dependencies, on PHP 8.4 with the lowest dependencies and Symfony 8.1, and on PHP 8.2 to 8.5 with the highest ones (`.github/workflows/tests.yml`). It also runs CGL, a security workflow, OpenSSF Scorecard and the documentation check. All of them have to pass before a merge.
+GitHub Actions runs PHPUnit on PHP 8.2 with the lowest dependencies, on PHP 8.4 with the lowest dependencies and Symfony 8.1, and on PHP 8.2 to 8.5 with the highest ones (`.github/workflows/tests.yml`). It also runs CGL, a security workflow and the documentation check on every pull request, and OpenSSF Scorecard on `main`.
 
 When behaviour changes, update the affected documentation in the same pull request.

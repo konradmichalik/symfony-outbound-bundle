@@ -4,7 +4,7 @@ All options live under `outbound` in `config/packages/outbound.yaml`. Every opti
 
 | Option | Type | Default | Effect |
 | --- | --- | --- | --- |
-| [`settings`](#settings) | map of string to scalar | `{}` | Values for `Setting()` and `Secret()` |
+| [`settings`](#settings) | map of string to value | `{}` | Values for `Setting()` and `Secret()` |
 | [`runtime`](#runtime) | map | php-outbound defaults | Timeouts, request budget, response size limit |
 | [`http_client`](#http_client) | service id | `null` | Client for outbound calls instead of the bundle's own |
 | [`proxy`](#proxy) | URL | `null` | Trusted proxy for the client |
@@ -65,7 +65,7 @@ outbound:
 Timeouts and the request budget in seconds, and the response size limit. Unset keys keep the php-outbound default, values must be positive.
 
 | Key | Type | php-outbound default |
-|---|---|---|
+| --- | --- | --- |
 | `webTimeout` | float | `3.0` |
 | `cliTimeout` | float | `30.0` |
 | `webBudget` | float | `8.0` |

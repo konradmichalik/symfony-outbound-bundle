@@ -36,11 +36,11 @@ bin/console outbound:debug [<connection>] [--format=text|json]
 
 ```text
 crm App\Api\CrmApi, base URI setting(crm.baseUri), auth Bearer, format PlainJson
-+-------------------+--------+----------------+---------------------------+-------+-------+---------+
-| Endpoint          | Method | Path           | Returns                   | Cache | Retry | Timeout |
-+-------------------+--------+----------------+---------------------------+-------+-------+---------+
-| ContactsApi::find | GET    | /contacts/{id} | mapped App\Api\ContactDto | -     | -     | default |
-+-------------------+--------+----------------+---------------------------+-------+-------+---------+
++-------------------+--------+----------------+---------------------------+--------------------------+---------------------+---------+
+| Endpoint          | Method | Path           | Returns                   | Cache                    | Retry               | Timeout |
++-------------------+--------+----------------+---------------------------+--------------------------+---------------------+---------+
+| ContactsApi::find | GET    | /contacts/{id} | mapped App\Api\ContactDto | 600s (ContactsApi::find) | 2x (App\Api\CrmApi) | default |
++-------------------+--------+----------------+---------------------------+--------------------------+---------------------+---------+
 ```
 
 </details>
@@ -53,7 +53,7 @@ Audits API declarations for likely mistakes.
 bin/console outbound:lint [--strict]
 ```
 
-`--strict` makes the command fail on warnings. Without findings it prints a summary such as `1 connections, 1 endpoints, 0 warnings.`
+`--strict` makes the command fail on warnings. It ends with a summary such as `1 connections, 1 endpoints, 0 warnings.`
 
 ### `outbound:call`
 
@@ -63,6 +63,13 @@ Calls an endpoint. Arguments are `name=value` pairs, with JSON values for object
 bin/console outbound:call ContactsApi::find id=42 --dry-run
 bin/console outbound:call ContactsApi::find id=42 --scope=site_a
 ```
+
+| Argument or option | Effect |
+| --- | --- |
+| `endpoint` | Endpoint key, e.g. `ContactsApi::find` |
+| `arguments` | `name=value` pairs; JSON values for objects and lists |
+| `--scope` | Scope for runtime settings and secrets |
+| `--dry-run` | Build and show the request without sending it |
 
 <details>
 <summary>Output of the dry run</summary>
@@ -101,8 +108,9 @@ Generates DTO scaffolds from a sample response.
 bin/console outbound:make:dto ContactDto --from=contact.json --namespace='App\Dto' --output=src/Dto
 ```
 
-| Option | Effect |
+| Argument or option | Effect |
 | --- | --- |
+| `class` | Name of the root DTO class |
 | `--from` | JSON file with a sample response |
 | `--namespace` | Namespace of the generated classes |
 | `--output` | Target directory |

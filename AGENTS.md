@@ -28,7 +28,7 @@ composer test                         # PHPUnit, no coverage
 composer test:coverage                # needs Xdebug or PCOV
 ```
 
-PHPUnit fails on warnings, notices, deprecations and risky tests.
+PHPUnit fails on warnings and risky tests, except in the lowest-dependency CI jobs, which allow risky tests.
 
 CI runs PHPUnit in `.github/workflows/tests.yml` on a matrix of PHP versions, lowest and highest dependencies and Symfony 8.1, plus the reusable CGL, security, OpenSSF Scorecard and documentation workflows. `.github/workflows/docs-check.yml` runs check-docs and markdownlint on pull requests and pushes to `main`.
 
