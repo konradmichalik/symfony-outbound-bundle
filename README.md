@@ -83,7 +83,7 @@ Everything else is opt-in on top of that: resources, base URIs and secrets from 
 | --- | --- |
 | [Usage](docs/usage.md) | [Multi-tenant applications](docs/usage/multi-tenant.md), [deployment](docs/usage/deployment.md) and [testing](docs/usage/testing.md) |
 | [Configuration](docs/configuration.md) | Every `outbound` option with type, default and example: settings, runtime limits, client, proxy, pools, locks |
-| [Reference](docs/reference.md) | The seven `outbound:*` console commands with options and example output |
+| [Reference](docs/reference.md) | The eight `outbound:*` console commands with options and example output |
 
 ## 🧑‍💻 Contributing
 

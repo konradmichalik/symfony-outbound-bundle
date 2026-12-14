@@ -17,6 +17,7 @@ An endpoint key is the interface short name and the method, `ContactsApi::find`.
 | [`outbound:cache:flush`](#outboundcacheflush) | Flushes the cached responses of a connection |
 | [`outbound:make:dto`](#outboundmakedto) | Generates DTO scaffolds from a sample response |
 | [`outbound:generate`](#outboundgenerate) | Generates interfaces and DTOs from an OpenAPI document |
+| [`outbound:spec:check`](#outboundspeccheck) | Compares a connection with its OpenAPI document and reports drift |
 
 ### `outbound:debug`
 
@@ -138,7 +139,7 @@ bin/console outbound:generate --from=petstore.yaml --name=Petstore --namespace='
 
 | Option | Effect |
 | --- | --- |
-| `--from` | OpenAPI 3 document, JSON or YAML |
+| `--from` | OpenAPI 3 document, JSON or YAML, as a file or an `https` URL |
 | `--name` | Name of the API: `Petstore` gives `PetstoreApi` and the connection `petstore` |
 | `--namespace` | Root namespace; interfaces go to `\Api`, DTOs to `\Dto` |
 | `--output` | Target directory |
@@ -155,6 +156,14 @@ Review the generated code before committing it.
 ```
 
 </details>
+
+### `outbound:spec:check`
+
+Compares the interfaces of one connection with an OpenAPI 3 document and reports where they drift apart. The exit code is 1 when a finding reaches `--fail-on`. Options and rules: [core reference](https://github.com/konradmichalik/php-outbound/blob/main/docs/reference/commands.md#outboundspeccheck).
+
+```bash
+bin/console outbound:spec:check petstore --spec=petstore.yaml --fail-on=warning
+```
 
 ## See also
 

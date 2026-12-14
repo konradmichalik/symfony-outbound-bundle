@@ -13,7 +13,7 @@ declare(strict_types=1);
 
 use CuyZ\Valinor\Cache\Cache;
 use KonradMichalik\Outbound\Cache\{CacheInvalidator, CacheLock, CacheTagReporter, NullCacheTagReporter, ResponseCache, ResponseCacheInvalidator};
-use KonradMichalik\Outbound\Command\{CacheFlushCommand, CallCommand, DebugCommand, GenerateCommand, HealthCommand, LintCommand, MakeDtoCommand};
+use KonradMichalik\Outbound\Command\{CacheFlushCommand, CallCommand, DebugCommand, GenerateCommand, HealthCommand, LintCommand, MakeDtoCommand, SpecCheckCommand};
 use KonradMichalik\Outbound\Context\{CallContext, ExecutionContext, ScopeRunner};
 use KonradMichalik\Outbound\Mapping\{ResponseMapper, ValinorMapper};
 use KonradMichalik\Outbound\Metadata\Registry;
@@ -45,9 +45,11 @@ return static function (ContainerConfigurator $configurator): void {
         ->exclude([
             $directory.'/Attribute/*',
             $directory.'/Codegen/*',
+            $directory.'/Contract/*',
             $directory.'/Enum/*',
             $directory.'/Exception/*',
             $directory.'/Format/*',
+            $directory.'/Spec/*',
             $directory.'/Metadata/{ConnectionMetadata,EndpointMetadata,ParameterMetadata,ReturnType,Naming,TypeResolver,MetadataFactory}.php',
             $directory.'/Value/*',
             $directory.'/Outbound.php',
@@ -101,6 +103,7 @@ return static function (ContainerConfigurator $configurator): void {
         [CacheFlushCommand::class, 'outbound:cache:flush', 'Flush cached responses of a connection'],
         [MakeDtoCommand::class, 'outbound:make:dto', 'Generate DTO scaffolds from a sample response'],
         [GenerateCommand::class, 'outbound:generate', 'Generate interfaces and DTOs from an OpenAPI document'],
+        [SpecCheckCommand::class, 'outbound:spec:check', 'Compare a connection with its OpenAPI document and report drift'],
     ];
     foreach ($commands as [$class, $name, $description]) {
         $services->set($class)->tag('console.command', ['command' => $name, 'description' => $description]);
