@@ -51,7 +51,7 @@ final class BundleWiringTest extends KernelTestCase
      */
     public static function commands(): iterable
     {
-        foreach (['debug', 'lint', 'call', 'health', 'cache:flush', 'make:dto', 'generate'] as $name) {
+        foreach (['debug', 'lint', 'call', 'health', 'cache:flush', 'make:dto', 'generate', 'spec:check'] as $name) {
             yield $name => ['outbound:'.$name];
         }
     }
