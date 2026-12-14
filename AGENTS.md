@@ -12,7 +12,9 @@ PHP package `konradmichalik/symfony-outbound-bundle`. Symfony bundle for php-out
 ## Structure
 
 - `src/`: package code
-- `tests/`: PHPUnit tests, mirror `src/`
+- `tests/`: PHPUnit tests, mirror `src/`; `tests/Functional/App/` is the kernel the functional tests boot
+- `docs/`: usage documentation (usage, configuration, reference) on the repo-docs standard; `docs/.concepts/` holds the maintainer concept
+- `CONTRIBUTING.md`: contributor commands and pull request rules
 
 ## Development commands
 
@@ -26,9 +28,9 @@ composer test                         # PHPUnit, no coverage
 composer test:coverage                # needs Xdebug or PCOV
 ```
 
-PHPUnit fails on warnings, notices, deprecations and risky tests.
+PHPUnit fails on warnings and risky tests, except in the lowest-dependency CI jobs, which allow risky tests.
 
-CI runs the reusable `tests-php` workflow on the PHP versions in `.github/workflows/tests.yml`, with highest and lowest dependencies, plus CGL, a security workflow and OpenSSF Scorecard.
+CI runs PHPUnit in `.github/workflows/tests.yml` on a matrix of PHP versions, lowest and highest dependencies and Symfony 8.1, plus the reusable CGL, security, OpenSSF Scorecard and documentation workflows. `.github/workflows/docs-check.yml` runs check-docs and markdownlint on pull requests and pushes to `main`.
 
 ## Code style and static analysis
 
@@ -43,3 +45,4 @@ CI runs the reusable `tests-php` workflow on the PHP versions in `.github/workfl
 - Commit format: `<type>: <description>` with type one of `feat`, `fix`, `refactor`, `docs`, `test`, `chore`, `perf`, `ci`
 - The type is mandatory on commits and on PR titles. `.github/workflows/pr-labels.yml` turns it into a label and `.github/release.yml` sorts the generated release notes by it. The scope `security` (`fix(security):`) marks a security fix, a `!` (`feat!:`) a breaking change
 - No co-author trailers
+- When behaviour changes, update the affected documentation in the same pull request

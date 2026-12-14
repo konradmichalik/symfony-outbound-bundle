@@ -161,7 +161,7 @@ Both are off by default and belong in phase 3.
 
 ## Configuration reference
 
-The implemented options are documented in the Configuration section of the [README](README.md).
+The implemented options are documented in [Configuration](../configuration.md).
 
 Planned for later phases, not implemented: `http_cache.lifetime_cap`, `http_cache.fos_tags` (phase 3) and `profiler` (phase 2).
 
