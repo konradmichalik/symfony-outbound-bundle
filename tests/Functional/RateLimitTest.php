@@ -29,29 +29,31 @@ final class RateLimitTest extends KernelTestCase
     use OutboundTestTrait;
 
     #[Test]
-    public function twoKernelsOnTheSameStatePoolShareTheLocalRateLimit(): void
+    public function twoIndependentKernelsShareTheLocalRateLimitThroughTheStatePool(): void
     {
         $cacheId = uniqid('ratelimit', true);
-        self::bootKernel(['cacheId' => $cacheId]);
+        $first = self::bootKernel(['cacheId' => $cacheId, 'debug' => true]);
+        $firstContainer = $first->getContainer()::class;
         $this->mockEndpoint(LimitedApi::class, 'ping')->respondWithJson('pong');
-        $first = self::callPing();
+        $response = self::callPing();
 
-        $kernel = self::bootKernel(['cacheId' => $cacheId]);
+        $second = self::bootKernel(['cacheId' => $cacheId, 'debug' => false]);
         try {
+            self::assertNotSame($firstContainer, $second->getContainer()::class);
             $this->expectException(ApiRateLimited::class);
             self::callPing();
         } finally {
-            (new Filesystem())->remove($kernel->getCacheDir());
+            (new Filesystem())->remove($second->getCacheDir());
         }
-        self::assertSame('pong', $first);
+        self::assertSame('pong', $response);
     }
 
     /**
-     * @param array{outbound?: array<string, mixed>, cacheId?: string} $options
+     * @param array{outbound?: array<string, mixed>, cacheId?: string, debug?: bool} $options
      */
     protected static function createKernel(array $options = []): Kernel
     {
-        return new Kernel('test', true, $options['outbound'] ?? [], $options['cacheId'] ?? '');
+        return new Kernel('test', $options['debug'] ?? true, $options['outbound'] ?? [], $options['cacheId'] ?? '');
     }
 
     // A main request makes the guard throw instead of sleeping until the window frees up.
