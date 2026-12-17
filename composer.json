@@ -13,7 +13,7 @@
 	"require": {
 		"php": "^8.2",
 		"cuyz/valinor": "^2.7",
-		"konradmichalik/php-outbound": "^0.5",
+		"konradmichalik/php-outbound": "^0.7",
 		"psr/cache": "^3.0",
 		"psr/container": "^2.0",
 		"psr/simple-cache": "^3.0",
@@ -27,7 +27,6 @@
 		"symfony/http-foundation": "^7.4.23 || ^8.1.11",
 		"symfony/http-kernel": "^7.4 || ^8.1",
 		"symfony/lock": "^7.4 || ^8.1",
-		"symfony/rate-limiter": "^7.4.23 || ^8.1",
 		"symfony/service-contracts": "^3.5"
 	},
 	"require-dev": {

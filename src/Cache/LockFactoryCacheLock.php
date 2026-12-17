@@ -43,17 +43,15 @@ final readonly class LockFactoryCacheLock implements CacheLock
     {
         $lock = $this->locks->createLock('outbound_'.hash('xxh128', $key), $this->ttl(), false);
         $deadline = $this->clock->now() + $timeout;
-        $waited = false;
         while (true) {
             if ($lock->acquire(false)) {
                 return new CacheLockHandle(static function () use ($lock): void {
                     $lock->release();
-                }, $waited);
+                });
             }
             if ($this->clock->now() >= $deadline) {
                 return null;
             }
-            $waited = true;
             $this->clock->sleep(self::POLL_INTERVAL);
         }
     }

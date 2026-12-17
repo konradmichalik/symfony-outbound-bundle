@@ -19,7 +19,7 @@ use KonradMichalik\Outbound\Mapping\{ResponseMapper, ValinorMapper};
 use KonradMichalik\Outbound\Metadata\Registry;
 use KonradMichalik\Outbound\Outbound;
 use KonradMichalik\Outbound\Proxy\{FileProxyStore, ProxyStore};
-use KonradMichalik\Outbound\Resilience\{RateLimitGuard, StateStore};
+use KonradMichalik\Outbound\Resilience\StateStore;
 use KonradMichalik\Outbound\Support\{Clock, SystemClock};
 use KonradMichalik\Outbound\Testing\SwitchableTransport;
 use KonradMichalik\Outbound\Transport\{SymfonyTransport, Transport};
@@ -88,7 +88,6 @@ return static function (ContainerConfigurator $configurator): void {
     $services->alias(StateStore::class, PoolStateStore::class);
     $services->alias(CacheLock::class, LockFactoryCacheLock::class);
     $services->alias(Transport::class, SymfonyTransport::class);
-    $services->set(RateLimitGuard::class)->args(['$storage' => service('outbound.rate_limiter_storage')]);
 
     $services->set(FileProxyStore::class)->args(['%kernel.build_dir%/outbound']);
     $services->alias(ProxyStore::class, FileProxyStore::class);
