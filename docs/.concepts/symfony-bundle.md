@@ -69,7 +69,6 @@ No registration of the interface. The default `App\` resource scan in `config/se
 | `Transport` | `SymfonyTransportFactory` | `SymfonyTransport` on the configured client service (see Transport) |
 | `ResponseCache`, `CacheInvalidator` | `CacheResponseCache`, `CacheManagerInvalidator` on TYPO3 caching framework | Adapter on a tag aware pool `cache.outbound` |
 | `StateStore` | `CacheStateStore` | Adapter on pool `cache.outbound_state` |
-| Rate limiter storage | own `RateLimiterStorage` | Symfony `CacheStorage` on `cache.outbound_state`, no own class |
 | `CacheLock` | `LockFactoryCacheLock` | Adapter on `symfony/lock` `LockFactory` |
 | `ProxyStore` | `PhpCacheProxyStore` | Files in `%kernel.build_dir%/outbound`, written by a cache warmer |
 | `CacheTagReporter` | `PageCacheTagReporter` | `NullCacheTagReporter` by default, see HTTP cache |

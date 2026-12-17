@@ -25,7 +25,6 @@ use Symfony\Component\DependencyInjection\{ContainerBuilder, Reference};
 use Symfony\Component\DependencyInjection\Loader\Configurator\ContainerConfigurator;
 use Symfony\Component\HttpClient\HttpClient;
 use Symfony\Component\HttpKernel\Bundle\AbstractBundle;
-use Symfony\Component\RateLimiter\Storage\CacheStorage;
 use Symfony\Contracts\HttpClient\HttpClientInterface;
 
 use function hash;
@@ -141,7 +140,6 @@ final class OutboundBundle extends AbstractBundle
 
         $builder->register(PoolResponseCache::class, PoolResponseCache::class)->setArguments([$pool]);
         $builder->register(PoolStateStore::class, PoolStateStore::class)->setArguments([$state]);
-        $builder->register('outbound.rate_limiter_storage', CacheStorage::class)->setArguments([$state]);
         $builder->register(LockFactoryCacheLock::class, LockFactoryCacheLock::class)
             ->setArguments([new Reference($config['lock_factory']), new Reference(Clock::class), new Reference(Settings::class)]);
         $builder->register(SymfonyTransport::class, SymfonyTransport::class)

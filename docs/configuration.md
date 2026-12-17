@@ -40,7 +40,7 @@ interface CrmApi {}
 interface ContactsApi extends CrmApi
 {
     #[Get('/{id}')]
-    #[Cache(lifetime: 600, tags: ['crm_contact_{id}'], staleOnError: 3600)]
+    #[Cache(ttl: 600, tags: ['crm_contact_{id}'], staleOnError: 3600)]
     #[OnStatus(404, returns: null)]
     public function find(int $id): ?ContactDto;
 }

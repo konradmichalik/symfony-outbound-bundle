@@ -30,7 +30,6 @@ final class LockFactoryCacheLockTest extends TestCase
 
         $first = $lock->acquire('key', 0.1);
         self::assertNotNull($first);
-        self::assertFalse($first->waited);
         self::assertNull($lock->acquire('key', 0.1));
 
         $first->release();

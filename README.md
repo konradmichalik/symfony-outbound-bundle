@@ -33,6 +33,8 @@
 composer require konradmichalik/symfony-outbound-bundle
 ```
 
+To read YAML OpenAPI documents or to use `outbound:spec:generate --diff`, also require `symfony/yaml` or `sebastian/diff`. Both are only suggested, see [Optional packages](docs/reference.md#optional-packages).
+
 Symfony Flex registers the bundle. Without Flex, add it to `config/bundles.php`:
 
 ```php

@@ -16,7 +16,7 @@ An endpoint key is the interface short name and the method, `ContactsApi::find`.
 | [`outbound:health`](#outboundhealth) | Runs all `#[HealthCheck]` endpoints and reports deprecations |
 | [`outbound:cache:flush`](#outboundcacheflush) | Flushes the cached responses of a connection |
 | [`outbound:make:dto`](#outboundmakedto) | Generates DTO scaffolds from a sample response |
-| [`outbound:generate`](#outboundgenerate) | Generates interfaces and DTOs from an OpenAPI document |
+| [`outbound:spec:generate`](#outboundspecgenerate) | Generates interfaces and DTOs from an OpenAPI document |
 | [`outbound:spec:check`](#outboundspeccheck) | Compares a connection with its OpenAPI document and reports drift |
 
 ### `outbound:debug`
@@ -106,16 +106,16 @@ The command answers `Flushed tag outbound_crm.`
 Generates DTO scaffolds from a sample response.
 
 ```bash
-bin/console outbound:make:dto ContactDto --from=contact.json --namespace='App\Dto' --output=src/Dto
+bin/console outbound:make:dto ContactDto --sample=contact.json --namespace='App\Dto' --output=src/Dto
 ```
 
 | Argument or option | Effect |
 | --- | --- |
 | `class` | Name of the root DTO class |
-| `--from` | JSON file with a sample response |
+| `--sample` | JSON file with a sample response |
 | `--namespace` | Namespace of the generated classes |
 | `--output` | Target directory |
-| `--camel` | Convert snake_case keys to camelCase properties |
+| `--key-case` | `none` keeps the keys, `camel` converts snake_case and kebab-case keys to camelCase properties. Default `none` |
 | `--force` | Overwrite existing files |
 
 <details>
@@ -129,21 +129,22 @@ Review the generated code before committing it.
 
 </details>
 
-### `outbound:generate`
+### `outbound:spec:generate`
 
-Generates interfaces and DTOs from an OpenAPI 3 document in JSON or YAML.
+Generates interfaces and DTOs from an OpenAPI 3 document in JSON or YAML. YAML needs `symfony/yaml` and `--diff` needs `sebastian/diff`, see [Optional packages](#optional-packages).
 
 ```bash
-bin/console outbound:generate --from=petstore.yaml --name=Petstore --namespace='App\Petstore' --output=src/Petstore
+bin/console outbound:spec:generate Petstore --spec=petstore.yaml --namespace='App\Petstore' --output=src/Petstore
 ```
 
-| Option | Effect |
+| Argument or option | Effect |
 | --- | --- |
-| `--from` | OpenAPI 3 document, JSON or YAML, as a file or an `https` URL |
-| `--name` | Name of the API: `Petstore` gives `PetstoreApi` and the connection `petstore` |
+| `name` | Name of the API: `Petstore` gives `PetstoreApi` and the connection `petstore` |
+| `--spec` | OpenAPI 3 document, JSON or YAML, as a file or an `https` URL |
 | `--namespace` | Root namespace; interfaces go to `\Api`, DTOs to `\Dto` |
 | `--output` | Target directory |
 | `--force` | Overwrite existing files |
+| `--diff` | Write nothing, show how the existing files differ from the output |
 
 <details>
 <summary>Output for a document with one Pet schema</summary>
@@ -163,6 +164,19 @@ Compares the interfaces of one connection with an OpenAPI 3 document and reports
 
 ```bash
 bin/console outbound:spec:check petstore --spec=petstore.yaml --fail-on=warning
+```
+
+### Optional packages
+
+The bundle requires neither package, `outbound:spec:check` works without them on JSON specs:
+
+| Package | Needed for | Without it |
+| --- | --- | --- |
+| `symfony/yaml` | Reading YAML OpenAPI documents with `outbound:spec:generate` and `outbound:spec:check` | The command ends with exit code 2 and names the package |
+| `sebastian/diff` | `outbound:spec:generate --diff` | The option ends with exit code 2 and names the package |
+
+```bash
+composer require symfony/yaml sebastian/diff
 ```
 
 ## See also
