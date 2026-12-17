@@ -101,7 +101,7 @@ return static function (ContainerConfigurator $configurator): void {
         [HealthCommand::class, 'outbound:health', 'Run all #[HealthCheck] endpoints and report deprecations'],
         [CacheFlushCommand::class, 'outbound:cache:flush', 'Flush cached responses of a connection'],
         [MakeDtoCommand::class, 'outbound:make:dto', 'Generate DTO scaffolds from a sample response'],
-        [GenerateCommand::class, 'outbound:generate', 'Generate interfaces and DTOs from an OpenAPI document'],
+        [GenerateCommand::class, 'outbound:spec:generate', 'Generate interfaces and DTOs from an OpenAPI document'],
         [SpecCheckCommand::class, 'outbound:spec:check', 'Compare a connection with its OpenAPI document and report drift'],
     ];
     foreach ($commands as [$class, $name, $description]) {
