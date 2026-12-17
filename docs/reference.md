@@ -131,7 +131,7 @@ Review the generated code before committing it.
 
 ### `outbound:spec:generate`
 
-Generates interfaces and DTOs from an OpenAPI 3 document in JSON or YAML. YAML needs `symfony/yaml` and `--diff` needs `sebastian/diff`.
+Generates interfaces and DTOs from an OpenAPI 3 document in JSON or YAML. YAML needs `symfony/yaml` and `--diff` needs `sebastian/diff`, see [Optional packages](#optional-packages).
 
 ```bash
 bin/console outbound:spec:generate Petstore --spec=petstore.yaml --namespace='App\Petstore' --output=src/Petstore
@@ -164,6 +164,19 @@ Compares the interfaces of one connection with an OpenAPI 3 document and reports
 
 ```bash
 bin/console outbound:spec:check petstore --spec=petstore.yaml --fail-on=warning
+```
+
+### Optional packages
+
+The bundle requires neither package, `outbound:spec:check` works without them on JSON specs:
+
+| Package | Needed for | Without it |
+| --- | --- | --- |
+| `symfony/yaml` | Reading YAML OpenAPI documents with `outbound:spec:generate` and `outbound:spec:check` | The command ends with exit code 2 and names the package |
+| `sebastian/diff` | `outbound:spec:generate --diff` | The option ends with exit code 2 and names the package |
+
+```bash
+composer require symfony/yaml sebastian/diff
 ```
 
 ## See also
