@@ -68,9 +68,16 @@ final class Kernel extends BaseKernel
         return __DIR__;
     }
 
+    // PHP keeps a loaded container class for the whole process, so a class shared with an earlier test would bring that test's cache directory along.
+    protected function getContainerClass(): string
+    {
+        return parent::getContainerClass().md5($this->cacheId);
+    }
+
     protected function configureContainer(ContainerConfigurator $container): void
     {
-        $container->extension('framework', ['secret' => 'test', 'test' => true]);
+        // Without a fixed seed the pool namespace derives from the container class, so kernels with different container classes would not see each other's state.
+        $container->extension('framework', ['secret' => 'test', 'test' => true, 'cache' => ['prefix_seed' => 'outbound-bundle-tests']]);
         $container->extension('outbound', $this->outbound + ['settings' => ['crm.baseUri' => 'https://crm.example.com', 'crm.token' => 'env:OUTBOUND_TEST_CRM_TOKEN']]);
         if (isset($this->outbound['scope_resolver'])) {
             $container->services()->set($this->outbound['scope_resolver']);
