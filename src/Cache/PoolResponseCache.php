@@ -43,10 +43,10 @@ final readonly class PoolResponseCache implements ResponseCache
         return is_array($data) ? CacheEntry::fromArray($data) : null;
     }
 
-    public function set(string $key, CacheEntry $entry, int $lifetime, array $tags): void
+    public function set(string $key, CacheEntry $entry, int $ttl, array $tags): void
     {
         $item = $this->pool->getItem(PoolKey::key($key));
-        $item->set($entry->toArray())->expiresAfter($lifetime);
+        $item->set($entry->toArray())->expiresAfter($ttl);
         $item->tag(PoolKey::tags($tags));
         $this->pool->save($item);
     }
