@@ -13,7 +13,7 @@
 	"require": {
 		"php": "^8.2",
 		"cuyz/valinor": "^2.7",
-		"konradmichalik/php-outbound": "^0.7",
+		"konradmichalik/php-outbound": "^0.8",
 		"psr/cache": "^3.0",
 		"psr/container": "^2.0",
 		"psr/simple-cache": "^3.0",
