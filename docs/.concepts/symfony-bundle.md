@@ -93,7 +93,7 @@ Consequences:
 ### Context: scope, settings, language
 
 - Settings: `Setting('crm.baseUri')` resolves from `outbound.settings`, values may come from `%env()%`.
-- Secrets: `Secret('crm.token')` also resolves from `outbound.settings`, but php-outbound requires the value to be a reference `env:NAME` (`ValueResolver.php:86-91`) and reads the variable from `$_ENV`, `$_SERVER` or `getenv()`. A `%env()%` value or the Symfony secrets vault is therefore not usable for secrets. Vault support needs a resolver seam in the core.
+- Secrets: `Secret('crm.token')` also resolves from `outbound.settings`, but php-outbound requires the value to be a reference `env:NAME` whose name starts with the prefix of the `Secret`, and reads the variable from `getenv()` or `$_ENV` (`Context/ValueResolver.php`). A `%env()%` value or the Symfony secrets vault is therefore not usable for secrets. Vault support needs a resolver seam in the core.
 - Env placeholders are resolved lazily. A single array argument would resolve every variable when the context is built, so a missing `CRM_TOKEN` would break calls to unrelated APIs. The context receives a `ServiceLocator` or one closure per key and resolves a value on first use.
 - Language: locale of the main request from `RequestStack`, `null` in CLI.
 - Scope: `null` by default. Multi-tenant applications register a service implementing `ScopeResolver`, which returns scope and settings per request. This replaces TYPO3's site based scope.
@@ -220,7 +220,7 @@ Checked and not changed:
 
 - `CircuitBreaker`, `TokenProvider` and `RateLimitGuard` keep per-process memos, but `guard()` reads the breaker state on every call and the other two expire or recheck, so a worker sees no stale state
 - Cache tags stay unscoped. Tag names such as `crm_contact_{id}` are public: TYPO3 attaches them to the page cache and projects flush them by name. A scope suffix would break that for a low risk of over-invalidation
-- An allowlist for `env:` names and a secret resolver seam for the Symfony vault need a design decision first. Without the allowlist, a settings editor can still name any server variable such as `env:APP_SECRET`
+- A secret resolver seam for the Symfony vault needs a design decision first. The allowlist for `env:` names came with php-outbound 0.9 as the required prefix of a `Secret`
 - State per scope splits the local rate limit even when all scopes share one account. Keying state by the resolved principal, as `TokenProvider::key()` does, would fix that but changes `stateScope()`
 
 ## Phases
