@@ -32,7 +32,7 @@ use KonradMichalik\Outbound\Attribute\{Auth, Cache, Connection, Get, OnStatus, R
 use KonradMichalik\Outbound\Value\{Secret, Setting};
 
 #[Connection(baseUri: new Setting('crm.baseUri'), allowedHosts: ['crm.example.com'])]
-#[Auth\Bearer(token: new Secret('crm.token'))]
+#[Auth\Bearer(token: new Secret('crm.token', prefix: 'CRM_'))]
 #[Retry(maxRetries: 2)]
 interface CrmApi {}
 
@@ -50,7 +50,7 @@ interface ContactsApi extends CrmApi
 
 A `Setting()` takes any value, here a Symfony env placeholder. Each value is resolved when it is read, so a missing env variable only breaks the calls that need it.
 
-`Secret()` values are not held in the configuration: the setting names an environment variable as `env:NAME`, so the token itself never enters the container. php-outbound reads it from `$_ENV`, `$_SERVER` or `getenv()`. A plain value is rejected, and so is a name of request data such as `HTTP_*`, `PHP_AUTH_*` or `QUERY_STRING`. The Symfony secrets vault is not read directly. Export a vault value to the environment for the process.
+`Secret()` values are not held in the configuration: the setting names an environment variable as `env:NAME`, so the token itself never enters the container. The name has to start with the prefix of the `Secret`, here `CRM_`, so a setting cannot point the token at `DATABASE_URL` or another API's key. php-outbound reads the variable from `getenv()` or `$_ENV`, not from `$_SERVER`. Symfony's Dotenv fills `$_ENV`, so variables from `.env` files work. A plain value is rejected, and so is a name of request data such as `HTTP_*`, `PHP_AUTH_*` or `QUERY_STRING`. The Symfony secrets vault is not read directly. Export a vault value to the environment for the process.
 
 ## `runtime`
 

@@ -67,7 +67,7 @@ A request for which the resolver returns `null` uses `outbound.settings`, and it
 
 ## Secrets per tenant
 
-Secret references (`env:NAME`) can name any environment variable of the server except request data such as `HTTP_*`. Never let tenants edit them.
+A secret reference (`env:NAME`) can only name a variable that starts with the prefix of its `Secret`, so it cannot reach `DATABASE_URL` or another API's key. Tenants of the same API share that prefix and can still name each other's variable. Never let tenants edit them.
 
 ## See also
 
