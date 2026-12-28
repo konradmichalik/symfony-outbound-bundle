@@ -25,12 +25,12 @@ final class ContactsApiTest extends KernelTestCase
 
     protected function setUp(): void
     {
-        $_SERVER['OUTBOUND_TEST_CRM_TOKEN'] = 'secret-token';
+        $_ENV['OUTBOUND_TEST_CRM_TOKEN'] = 'secret-token';
     }
 
     protected function tearDown(): void
     {
-        unset($_SERVER['OUTBOUND_TEST_CRM_TOKEN']);
+        unset($_ENV['OUTBOUND_TEST_CRM_TOKEN']);
         parent::tearDown();
     }
 

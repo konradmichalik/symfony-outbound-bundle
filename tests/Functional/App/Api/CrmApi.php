@@ -17,5 +17,5 @@ use KonradMichalik\Outbound\Attribute\{Auth, Connection};
 use KonradMichalik\Outbound\Value\{Secret, Setting};
 
 #[Connection(baseUri: new Setting('crm.baseUri'), allowedHosts: ['crm.example.com'])]
-#[Auth\Bearer(token: new Secret('crm.token'))]
+#[Auth\Bearer(token: new Secret('crm.token', prefix: 'OUTBOUND_TEST_CRM_'))]
 interface CrmApi {}
