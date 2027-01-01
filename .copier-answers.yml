@@ -12,7 +12,7 @@ maintainer: konradmichalik
 own_tests: true
 package_name: symfony-outbound-bundle
 php_max: '8.5'
-php_min: '8.2'
+php_min: '8.3'
 php_namespace: KonradMichalik\OutboundBundle
 rector: true
 vendor: konradmichalik
