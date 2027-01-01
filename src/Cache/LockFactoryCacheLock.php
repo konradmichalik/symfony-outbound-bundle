@@ -31,7 +31,7 @@ use function hash;
  */
 final readonly class LockFactoryCacheLock implements CacheLock
 {
-    private const POLL_INTERVAL = 0.05;
+    private const float POLL_INTERVAL = 0.05;
 
     public function __construct(
         private LockFactory $locks,
