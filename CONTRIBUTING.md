@@ -4,7 +4,7 @@ Thanks for considering a contribution to the Symfony outbound bundle. This page 
 
 ## Requirements
 
-- PHP 8.2 or higher
+- PHP 8.3 or higher
 - [Composer](https://getcomposer.org/)
 
 ## Preparation
@@ -51,6 +51,6 @@ The functional tests boot a small Symfony kernel from `tests/Functional/App/`. P
 1. Commit with `<type>: <description>`, where the type is one of `feat`, `fix`, `refactor`, `docs`, `test`, `chore`, `perf`, `ci`. One commit per logical change.
 1. Open the pull request against `main`.
 
-GitHub Actions runs PHPUnit on PHP 8.2 with the lowest dependencies, on PHP 8.4 with the lowest dependencies and Symfony 8.1, and on PHP 8.2 to 8.5 with the highest ones (`.github/workflows/tests.yml`). It also runs CGL, a security workflow and the documentation check on every pull request, and OpenSSF Scorecard on `main`.
+GitHub Actions runs PHPUnit on PHP 8.3 with the lowest dependencies, on PHP 8.4 with the lowest dependencies and Symfony 8.1, and on PHP 8.3 to 8.5 with the highest ones (`.github/workflows/tests.yml`). It also runs CGL, a security workflow and the documentation check on every pull request, and OpenSSF Scorecard on `main`.
 
 When behaviour changes, update the affected documentation in the same pull request.
